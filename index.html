@@ -1,0 +1,3299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#161616">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="1024x1024" href="./icon.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon.png">
+  <link rel="apple-touch-icon" sizes="1024x1024" href="./icon.png">>
+  <title>Prayer Times</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --accent: light-dark(#007aff, #0a84ff);
+      --accent-light: light-dark(#4da3ff, #64b5ff);
+      --accent-soft: light-dark(rgba(0, 122, 255, 0.14), rgba(10, 132, 255, 0.25));
+      --accent-glow: light-dark(rgba(0, 122, 255, 0.35), rgba(10, 132, 255, 0.45));
+      --accent-border: light-dark(rgba(0, 122, 255, 0.38), rgba(10, 132, 255, 0.48));
+      --danger: light-dark(#ff3b30, #ff453a);
+      --good: light-dark(#248a3d, #30d158);
+      --surface-bg: light-dark(#ffffffcc, #1c1c1ecc);
+      --card-bg: light-dark(#ffffffb3, #2c2c2e99);
+      --card-bg-nested: light-dark(#ffffffcf, #363638b3);
+      --control-bg: light-dark(#e5e5ea, #3a3a3c);
+      --text-primary: light-dark(#000000, #f5f5f7);
+      --text-secondary: light-dark(#3c3c43a8, #ebebf599);
+      --hairline: light-dark(rgba(60, 60, 67, 0.16), rgba(235, 235, 245, 0.16));
+      --glass-highlight: light-dark(rgba(255, 255, 255, 0.9), rgba(255, 255, 255, 0.16));
+    }
+
+    * {
+      box-sizing: border-box;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen-Sans, Ubuntu, Cantarell, "Helvetica Neue", sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      background-color: light-dark(#f2f2f7, #000000);
+      color: var(--text-primary);
+      height: 100dvh;
+      width: 100vw;
+      overflow: hidden;
+    }
+
+    app-container,
+    app-container > *,
+    ui-icon,
+    ui-label,
+    ui-card,
+    ui-title,
+    ui-divider,
+    ui-row {
+      display: block;
+    }
+
+    app-container {
+      margin: 24px auto 0;
+      background-color: var(--surface-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 48px;
+      width: min(94%, 980px);
+      height: calc(100dvh - 36px);
+      padding:
+        max(24px, calc(12px + env(safe-area-inset-top)))
+        max(20px, env(safe-area-inset-right))
+        calc(116px + env(safe-area-inset-bottom))
+        max(20px, env(safe-area-inset-left));
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      box-shadow:
+        inset 0 1px 0 var(--glass-highlight),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.12);
+    }
+
+    body.nav-is-top app-container {
+      padding-top: max(76px, calc(64px + env(safe-area-inset-top)));
+    }
+
+    app-container > * {
+      background-color: transparent;
+      margin: 8px;
+    }
+
+    app-container > *[hidden] {
+      display: none;
+    }
+
+    ui-title {
+      font-size: 26px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    ui-subtitle {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      margin: 18px 8px 8px;
+    }
+
+    ui-card {
+      position: relative;
+      overflow: visible;
+      background-color: var(--card-bg);
+      border-radius: 26px;
+      padding: 16px;
+      margin-bottom: 14px;
+      box-shadow:
+        inset 0 1px 0 var(--glass-highlight),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    ui-card + ui-card:nth-of-type(even) {
+      filter: brightness(0.985);
+    }
+
+    ui-card + ui-card:nth-of-type(odd) {
+      filter: brightness(1.015);
+    }
+
+    ui-card ui-card {
+      background-color: var(--card-bg-nested);
+      margin-bottom: 10px;
+      box-shadow:
+        inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.2)),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.06);
+    }
+
+    ui-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px 0;
+    }
+
+    ui-row-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    ui-divider {
+      height: 1px;
+      background-color: var(--hairline);
+      margin: 10px 0;
+    }
+
+    ui-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      background-color: var(--accent-soft);
+      color: var(--accent);
+      white-space: nowrap;
+    }
+
+    ui-badge.good {
+      background-color: light-dark(rgba(36, 138, 61, 0.14), rgba(48, 209, 88, 0.2));
+      color: var(--good);
+    }
+
+    ui-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 600;
+      background-color: var(--control-bg);
+      color: var(--text-primary);
+      cursor: pointer;
+      user-select: none;
+      box-shadow:
+        inset 0 1px 0 var(--glass-highlight),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.1);
+      transition: transform 0.12s ease, opacity 0.15s ease, background-color 0.15s ease;
+    }
+
+    ui-button:active {
+      transform: scale(0.96);
+      opacity: 0.85;
+    }
+
+    ui-button[variant="primary"] {
+      background-color: var(--accent);
+      color: #ffffff;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.35),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.18);
+    }
+
+    ui-button[variant="danger"] {
+      background-color: var(--danger);
+      color: #ffffff;
+    }
+
+    ui-button[full] {
+      display: flex;
+      width: 100%;
+    }
+
+    .accent-swatches {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      justify-content: flex-end;
+    }
+
+    .accent-swatch {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.45),
+        0 2px 6px rgba(0, 0, 0, 0.16);
+      transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    }
+
+    .accent-swatch:active {
+      transform: scale(0.9);
+    }
+
+    .accent-swatch[aria-pressed="true"] {
+      border-color: var(--text-primary);
+      transform: scale(1.1);
+      box-shadow:
+        0 0 0 2px var(--surface-bg),
+        0 2px 8px rgba(0, 0, 0, 0.25);
+    }
+
+    ui-input {
+      display: block;
+      margin: 6px 0;
+    }
+
+    ui-input input,
+    ui-select select {
+      width: 100%;
+      padding: 12px 16px;
+      border: none;
+      outline: none;
+      border-radius: 18px;
+      font-size: 14px;
+      background-color: light-dark(rgba(118, 118, 128, 0.12), rgba(118, 118, 128, 0.24));
+      color: var(--text-primary);
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    input[type="color"] {
+      width: 36px;
+      height: 28px;
+      padding: 2px;
+      border: none;
+      border-radius: 10px;
+      background: var(--control-bg);
+      cursor: pointer;
+    }
+
+    ui-slider {
+      display: block;
+      width: 100%;
+      margin: 8px 0;
+    }
+
+    ui-slider input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background-color: light-dark(rgba(120, 120, 128, 0.22), rgba(120, 120, 128, 0.36));
+      outline: none;
+    }
+
+    ui-slider input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background-color: #ffffff;
+      cursor: pointer;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.25);
+    }
+
+    ui-toggle {
+      display: inline-block;
+      position: relative;
+      width: 51px;
+      height: 31px;
+      flex-shrink: 0;
+    }
+
+    ui-toggle input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    ui-toggle .track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background-color: light-dark(rgba(120, 120, 128, 0.28), rgba(120, 120, 128, 0.4));
+      cursor: pointer;
+      transition: background-color 0.2s ease;
+    }
+
+    ui-toggle .track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 27px;
+      height: 27px;
+      border-radius: 50%;
+      background-color: #ffffff;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.22);
+      transition: transform 0.2s ease;
+    }
+
+    ui-toggle input:checked + .track {
+      background-color: light-dark(#34c759, #30d158);
+    }
+
+    ui-toggle input:checked + .track::after {
+      transform: translateX(20px);
+    }
+
+    .greeting {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 2px;
+    }
+
+    .muted {
+      color: var(--text-secondary);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin: 10px 0 4px;
+    }
+
+    .hero-card {
+      background: linear-gradient(
+        135deg,
+        var(--accent-soft),
+        var(--card-bg)
+      );
+      box-shadow:
+        inset 0 1px 0 var(--glass-highlight),
+        inset 0 0 0 1px var(--accent-border);
+    }
+
+    .hero-time {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      margin: 4px 0;
+    }
+
+    .progress-bar-wrap {
+      width: 100%;
+      height: 6px;
+      border-radius: 999px;
+      background-color: light-dark(rgba(118, 118, 128, 0.16), rgba(255, 255, 255, 0.12));
+      overflow: hidden;
+      margin-top: 10px;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background-color: var(--accent);
+      transition: width 0.4s ease;
+    }
+
+    .view-switcher {
+      display: inline-flex;
+      gap: 4px;
+      padding: 4px;
+      border-radius: 999px;
+      background-color: light-dark(rgba(118, 118, 128, 0.12), rgba(118, 118, 128, 0.24));
+    }
+
+    .view-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    .view-btn[aria-pressed="true"] {
+      background-color: var(--accent);
+      color: #ffffff;
+    }
+
+    .asr-subtimes {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 2px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .asr-subtimes span {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .asr-subtimes strong {
+      color: var(--text-primary);
+      font-weight: 700;
+    }
+
+    .prayer-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .prayer-emoji {
+      font-size: 18px;
+      line-height: 1;
+    }
+
+    .prayer-collection.view-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .prayer-collection.view-list .prayer-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 14px;
+      border-radius: 18px;
+      background-color: var(--card-bg-nested);
+    }
+
+    .prayer-collection.view-list .prayer-name {
+      font-size: 15px;
+      font-weight: 600;
+    }
+
+    .prayer-collection.view-list .prayer-time {
+      font-size: 16px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .prayer-collection.view-large-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .prayer-collection.view-large-list .prayer-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 20px;
+      border-radius: 22px;
+      background-color: var(--card-bg-nested);
+    }
+
+    .prayer-collection.view-large-list .prayer-emoji {
+      font-size: 24px;
+    }
+
+    .prayer-collection.view-large-list .prayer-name {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .prayer-collection.view-large-list .prayer-time {
+      font-size: 22px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .prayer-collection.view-large-list .asr-subtimes span {
+      font-size: 14px;
+    }
+
+    .prayer-collection.view-card {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .prayer-collection.view-card .prayer-item {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 16px;
+      border-radius: 22px;
+      background-color: var(--card-bg-nested);
+      box-shadow:
+        inset 0 1px 0 var(--glass-highlight),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.08);
+    }
+
+    .prayer-collection.view-card .prayer-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .prayer-collection.view-card .prayer-time {
+      font-size: 21px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .prayer-collection.view-card .asr-subtimes {
+      align-items: flex-start;
+    }
+
+    .prayer-item.next {
+      background-color: var(--accent-soft);
+      box-shadow: inset 0 0 0 1.5px var(--accent-border);
+    }
+
+    .prayer-item.next .prayer-time,
+    .prayer-item.next .asr-subtimes strong {
+      color: var(--accent);
+    }
+
+    .pack-item {
+      padding: 12px 14px;
+      border-radius: 18px;
+      background-color: var(--card-bg-nested);
+      margin-bottom: 10px;
+    }
+
+    .masjid-result {
+      padding: 14px;
+      border-radius: 20px;
+      background-color: var(--card-bg-nested);
+      margin-bottom: 10px;
+    }
+
+    .masjid-result-title {
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .dropdown-wrap {
+      position: relative;
+      z-index: 500;
+    }
+
+    .search-dropdown[hidden] {
+      display: none !important;
+    }
+
+    .search-dropdown {
+      display: block;
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(90vw, 880px);
+      margin-top: 6px;
+      border-radius: 20px;
+      background-color: light-dark(#ffffff, #2c2c2e);
+      box-shadow:
+        0 18px 42px rgba(0, 0, 0, 0.34),
+        0 0 0 1px var(--hairline),
+        inset 0 1px 0 var(--glass-highlight);
+      max-height: 280px;
+      overflow-y: auto;
+      z-index: 1200;
+    }
+
+    .dropdown-meta {
+      padding: 8px 14px;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .dropdown-option {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--text-primary);
+      text-align: left;
+      padding: 11px 14px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      border-bottom: 1px solid var(--hairline);
+      transition: background-color 0.12s ease;
+    }
+
+    .dropdown-option:last-child {
+      border-bottom: 0;
+    }
+
+    .dropdown-option:hover,
+    .dropdown-option.active {
+      background-color: var(--accent-soft);
+    }
+
+    .dropdown-option-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .dropdown-option-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .dropdown-option-match {
+      background-color: color-mix(in srgb, var(--accent) 24%, transparent);
+      color: var(--accent);
+      font-weight: 700;
+      border-radius: 4px;
+      padding: 0 2px;
+    }
+
+    .calendar-scroll {
+      overflow-x: auto;
+    }
+
+    table.month-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    table.month-table th,
+    table.month-table td {
+      padding: 8px 6px;
+      text-align: center;
+      border-bottom: 1px solid var(--hairline);
+      white-space: nowrap;
+    }
+
+    table.month-table th {
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+
+    table.month-table tr.today {
+      background-color: var(--accent-soft);
+      font-weight: 700;
+    }
+
+    .status-note {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 8px;
+      padding: 10px 12px;
+      border-radius: 14px;
+      background-color: light-dark(rgba(118, 118, 128, 0.1), rgba(255, 255, 255, 0.06));
+      white-space: pre-wrap;
+    }
+
+    .status-note.error {
+      color: var(--danger);
+      background-color: light-dark(rgba(255, 59, 48, 0.12), rgba(255, 69, 58, 0.16));
+    }
+
+    .status-note.good {
+      color: var(--good);
+      background-color: light-dark(rgba(36, 138, 61, 0.12), rgba(48, 209, 88, 0.16));
+    }
+
+    dialog {
+      width: min(880px, calc(100% - 24px));
+      max-height: 88dvh;
+      padding: 16px;
+      border: none;
+      border-radius: 28px;
+      background-color: var(--surface-bg);
+      color: var(--text-primary);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.45);
+    }
+
+    dialog::backdrop {
+      background: rgba(0, 0, 0, 0.55);
+      backdrop-filter: blur(6px);
+    }
+
+    .debug-entry {
+      padding: 10px 12px;
+      border-radius: 16px;
+      background-color: var(--card-bg-nested);
+      margin-bottom: 8px;
+      overflow-wrap: anywhere;
+    }
+
+    .debug-entry pre {
+      font-size: 11px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      max-height: 220px;
+      overflow: auto;
+      background: rgba(0, 0, 0, 0.25);
+      padding: 8px;
+      border-radius: 10px;
+      margin: 6px 0 0;
+    }
+
+    /* Toolbar / Navigation Bar Positioning (inspired by index(1).html) */
+    nav-bar {
+      display: flex;
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      margin: 12px auto calc(12px + env(safe-area-inset-bottom));
+      background-color: light-dark(#e5e5eaa6, #2c2c2eb3);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border-radius: 1200vw;
+      z-index: 1000;
+      width: min(94%, 680px);
+      box-shadow:
+        inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.8), rgba(255, 255, 255, 0.18)),
+        0 8px 24px rgba(0, 0, 0, 0.18);
+    }
+
+    nav-bar > * {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin: 6px;
+      padding: 8px 6px;
+      background-color: transparent;
+      color: light-dark(#3c3c43c7, #ebebf599);
+      border-radius: 1200vw;
+      outline: none;
+      cursor: pointer;
+      user-select: none;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    nav-bar > *[aria-current="page"] {
+      background-color: light-dark(#ffffffeb, #48484ad9);
+      color: light-dark(#000000, #ffffff);
+      box-shadow:
+        inset 0 1px 0 light-dark(rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0.22)),
+        inset 0 -1px 2px rgba(0, 0, 0, 0.12);
+    }
+
+    ui-icon {
+      margin-bottom: 3px;
+      line-height: 0;
+      fill: currentColor;
+    }
+
+    ui-label {
+      font-size: 11px;
+      font-weight: 500;
+      color: currentColor;
+    }
+
+    /* Responsive automatic positioning when toolbarMode === "responsive" */
+    body.toolbar-responsive {
+      @media (min-aspect-ratio: 9/10) {
+        nav-bar {
+          top: auto;
+          bottom: 0;
+          left: max(20px, env(safe-area-inset-left));
+          right: auto;
+          transform: none;
+          margin: 12px 0 calc(12px + env(safe-area-inset-bottom));
+          width: min(50vw, 520px);
+        }
+      }
+    }
+
+    @media (min-aspect-ratio: 9/10) {
+      body.toolbar-responsive nav-bar {
+        top: auto;
+        bottom: 0;
+        left: max(20px, env(safe-area-inset-left));
+        right: auto;
+        transform: none;
+        margin: 12px 0 calc(12px + env(safe-area-inset-bottom));
+        width: min(50vw, 520px);
+      }
+    }
+
+    @media (min-width: 744px) and (min-height: 600px) {
+      body.toolbar-responsive app-container {
+        padding-top: max(76px, calc(64px + env(safe-area-inset-top)));
+      }
+
+      body.toolbar-responsive nav-bar {
+        top: 0;
+        bottom: auto;
+        left: 50%;
+        right: auto;
+        transform: translateX(-50%);
+        margin: max(12px, env(safe-area-inset-top)) auto 0;
+        width: auto;
+        min-width: 0;
+        padding: 0 4px;
+      }
+
+      body.toolbar-responsive nav-bar > * {
+        flex: 0 0 auto;
+        flex-direction: row;
+        gap: 6px;
+        margin: 5px 4px;
+        padding: 7px 14px;
+      }
+
+      body.toolbar-responsive nav-bar ui-icon {
+        margin-bottom: 0;
+      }
+
+      body.toolbar-responsive nav-bar ui-icon svg {
+        width: 15px;
+        height: 15px;
+      }
+
+      body.toolbar-responsive nav-bar ui-label {
+        font-size: 13px;
+        white-space: nowrap;
+      }
+    }
+
+    /* Explicit user overrides for toolbar position */
+    body.toolbar-top app-container {
+      padding-top: max(76px, calc(64px + env(safe-area-inset-top)));
+    }
+
+    body.toolbar-top nav-bar {
+      top: 0;
+      bottom: auto;
+      left: 50%;
+      right: auto;
+      transform: translateX(-50%);
+      margin: max(12px, env(safe-area-inset-top)) auto 0;
+      width: min(94%, 680px);
+    }
+
+    body.toolbar-left nav-bar {
+      top: 50%;
+      bottom: auto;
+      left: max(12px, env(safe-area-inset-left));
+      right: auto;
+      transform: translateY(-50%);
+      flex-direction: column;
+      width: auto;
+      margin: 0;
+      padding: 6px;
+      border-radius: 28px;
+    }
+
+    body.toolbar-left nav-bar > * {
+      flex: 0 0 auto;
+      margin: 4px 0;
+      padding: 10px 10px;
+    }
+
+    body.toolbar-bottom nav-bar {
+      top: auto;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      transform: none;
+      margin: 12px auto calc(12px + env(safe-area-inset-bottom));
+      width: min(94%, 680px);
+    }
+
+    @media (max-width: 540px) {
+      app-container {
+        width: 96%;
+        margin-top: max(12px, env(safe-area-inset-top));
+        height: calc(100dvh - max(12px, env(safe-area-inset-top)) - max(8px, env(safe-area-inset-bottom)));
+        border-radius: 34px;
+        padding:
+          max(18px, calc(8px + env(safe-area-inset-top)))
+          max(12px, env(safe-area-inset-right))
+          calc(112px + env(safe-area-inset-bottom))
+          max(12px, env(safe-area-inset-left));
+      }
+      .prayer-collection.view-card {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <svg style="display: none;">
+    <symbol id="icon-home" viewBox="0 0 24 24">
+      <path d="M12 3l9 8h-3v9h-5v-6h-2v6H6v-9H3l9-8z"/>
+    </symbol>
+    <symbol id="icon-masjid" viewBox="0 0 24 24">
+      <path d="M12 2c-.55 0-1 .45-1 1v1.1C8.16 4.56 6 7.03 6 10v2H4v9h6v-4c0-1.1.9-2 2-2s2 .9 2 2v4h6v-9h-2v-2c0-2.97-2.16-5.44-5-5.9V3c0-.55-.45-1-1-1zm-8 5h1v14H4V7zm15 0h1v14h-1V7z"/>
+    </symbol>
+    <symbol id="icon-calendar" viewBox="0 0 24 24">
+      <path d="M19 4h-1V2h-2v2H8V2H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2zm0 16H5V10h14v10zm0-12H5V6h14v2z"/>
+    </symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24">
+      <path d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.02 7.02 0 0 0-1.62-.94l-.36-2.54a.5.5 0 0 0-.49-.42h-3.84a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.13.54-1.62.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.84a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58a.5.5 0 0 0-.12.64l1.92 3.32c.13.22.39.3.6.22l2.39-.96c.49.4 1.04.71 1.62.94l.36 2.54c.05.24.25.42.49.42h3.84c.24 0 .44-.18.49-.42l.36-2.54c.58-.23 1.13-.54 1.62-.94l2.39.96c.22.08.47 0 .6-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58zM12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7z"/>
+    </symbol>
+  </svg>
+
+  <app-container>
+    <!-- 1. HOME (Today's Prayer Times) -->
+    <page-home>
+      <div class="greeting" id="greetingText">Assalamu Alaikum</div>
+      <ui-row style="padding-top:0;">
+        <ui-title>Prayer Times</ui-title>
+        <ui-badge id="sourceBadge" class="good">Checking…</ui-badge>
+      </ui-row>
+
+      <ui-card class="hero-card">
+        <ui-row style="padding-top:0;">
+          <span class="muted" id="locationLabel">Detecting your area…</span>
+          <ui-badge id="hijriDate">—</ui-badge>
+        </ui-row>
+        <div class="muted" style="margin-top:8px;">Coming Up Next</div>
+        <ui-row style="padding:0;">
+          <div class="hero-time" id="nextPrayerName">—</div>
+          <div class="hero-time" id="nextPrayerTime" style="color:var(--accent);">--:--</div>
+        </ui-row>
+        <div class="muted" id="countdownText">Getting today's schedule ready…</div>
+        <div class="progress-bar-wrap" aria-hidden="true">
+          <div class="progress-bar-fill" id="dayProgressFill"></div>
+        </div>
+      </ui-card>
+
+      <ui-row style="margin:18px 8px 8px;padding:0;">
+        <ui-subtitle style="margin:0;">Today's Schedule</ui-subtitle>
+        <div class="view-switcher" role="group" aria-label="Prayer schedule view">
+          <button type="button" class="view-btn" data-view="list" aria-pressed="true">List</button>
+          <button type="button" class="view-btn" data-view="large-list" aria-pressed="false">Large List</button>
+          <button type="button" class="view-btn" data-view="card" aria-pressed="false">Card</button>
+        </div>
+      </ui-row>
+
+      <ui-card id="prayerListCard">
+        <div id="prayerCollection" class="prayer-collection view-list">
+          <div class="muted">Loading your local prayer times…</div>
+        </div>
+      </ui-card>
+
+      <ui-row-wrap>
+        <ui-button id="detectAreaBtn" variant="primary">Detect Area &amp; Save Year</ui-button>
+        <ui-button id="refreshBtn">Refresh</ui-button>
+      </ui-row-wrap>
+      <div id="homeStatus" class="status-note" hidden></div>
+    </page-home>
+
+    <!-- 2. MASJID (MasjidBox + Mawaqit Search) -->
+    <page-masjid hidden>
+      <ui-row>
+        <ui-title>Find a Masjid</ui-title>
+        <ui-row-wrap style="gap:6px;align-items:center;">
+          <ui-badge id="masjidProviderBadge">MasjidBox + Mawaqit</ui-badge>
+          <select id="masjidProviderSelect" aria-label="Mosque directory source" style="padding:5px 8px;border-radius:10px;border:1px solid var(--hairline);background:var(--card-bg);color:var(--text-primary);font-size:12px;">
+            <option value="all">All Sources</option>
+            <option value="masjidbox">MasjidBox</option>
+            <option value="mawaqit">Mawaqit</option>
+            <option value="salahclock">Salah Clock</option>
+            <option value="londonpt">London Prayer Times</option>
+          </select>
+        </ui-row-wrap>
+      </ui-row>
+
+      <ui-card>
+        <div class="muted">
+          Search across MasjidBox, Mawaqit, Salah Clock (by slug when Public API is enabled), and London Prayer Times. Mawaqit requires authentication (HTTP 401 without a token) and automatically falls back to other active sources when searching across all sources.
+        </div>
+
+        <div class="dropdown-wrap">
+          <label class="field-label" for="masjidSearchName">Mosque name</label>
+          <ui-input>
+            <input id="masjidSearchName" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="masjidDropdown" placeholder="e.g. East London Mosque, Southend, Al-Noor">
+          </ui-input>
+
+          <div id="masjidDropdown" class="search-dropdown" role="listbox" hidden></div>
+        </div>
+        <ui-row-wrap style="margin-top:10px;">
+          <ui-button id="searchMasjidBtn" variant="primary">Search Mosques</ui-button>
+          <ui-button id="nearbyMasjidBtn">Find Nearby</ui-button>
+        </ui-row-wrap>
+        <div id="masjidSearchStatus" class="status-note" hidden></div>
+      </ui-card>
+
+      <ui-subtitle id="masjidResultsTitle" hidden>Search Results</ui-subtitle>
+      <div id="masjidResults"></div>
+
+      <ui-card id="masjidFrameCard" hidden>
+        <ui-row style="padding-top:0;margin-bottom:6px;">
+          <div>
+            <strong id="selectedMasjidTitle">Selected Masjid</strong>
+            <div class="muted" id="selectedMasjidMeta"></div>
+          </div>
+          <ui-row-wrap style="gap:6px;">
+            <ui-button id="refreshMasjidTimesBtn" style="padding:7px 12px;font-size:12px;">Refresh Times</ui-button>
+            <ui-button id="clearMasjidBtn" variant="danger" style="padding:7px 12px;font-size:12px;">Clear</ui-button>
+          </ui-row-wrap>
+        </ui-row>
+        <div id="masjidApiSourceNote" class="status-note" hidden></div>
+        <div id="masjidApiSchedule" style="margin-top:10px;"></div>
+        <div id="masjidJumuahBox" style="margin-top:12px;"></div>
+      </ui-card>
+
+      <ui-subtitle>Multi-API Slugs, Token &amp; Custom Proxy</ui-subtitle>
+      <ui-card>
+        <div class="muted">
+          Combine Salah Clock slugs, London Prayer Times keys/endpoints, or a custom JSON proxy/token alongside MasjidBox and Mawaqit.
+        </div>
+        <label class="field-label" for="salahClockSlugInput">Salah Clock Slug(s) (comma-separated, optional)</label>
+        <ui-input>
+          <input id="salahClockSlugInput" type="text" placeholder="e.g. central-mosque, east-london-clock">
+        </ui-input>
+        <label class="field-label" for="londonPtKeyInput">London Prayer Times API Key (optional)</label>
+        <ui-input>
+          <input id="londonPtKeyInput" type="text" placeholder="Optional London Prayer Times key">
+        </ui-input>
+        <label class="field-label" for="customApiUrl">JSON Endpoint or Proxy URL (Mawaqit / London PT / Custom)</label>
+        <ui-input>
+          <input id="customApiUrl" type="url" placeholder="https://api.mylocalmasjid.com/v1/masjids/...">
+        </ui-input>
+        <label class="field-label" for="customApiKey">API Key / Bearer Token (Optional)</label>
+        <ui-input>
+          <input id="customApiKey" type="text" placeholder="Leave blank if not needed">
+        </ui-input>
+        <ui-button id="testCustomApiBtn" full style="margin-top:10px;">Save &amp; Check APIs</ui-button>
+        <div id="customApiOutput" class="status-note" hidden></div>
+      </ui-card>
+    </page-masjid>
+
+    <!-- 3. CALENDAR (Full Year Offline Packs & Monthly View) -->
+    <page-calendar hidden>
+      <ui-row>
+        <ui-title>Calendar</ui-title>
+        <ui-badge id="monthBadge">This Month</ui-badge>
+      </ui-row>
+
+      <ui-card>
+        <ui-row style="padding-top:0;">
+          <strong>Full-Year Offline Schedule</strong>
+          <ui-badge id="offlinePackCount">0 years saved</ui-badge>
+        </ui-row>
+        <div class="muted" style="margin-bottom:10px;">
+          All 12 months of prayer times (with both Shafi &amp; Hanafi Asr) are saved locally for offline use.
+        </div>
+        <ui-row-wrap>
+          <ui-button id="downloadFullYearBtn" variant="primary">Re-Download Full Year</ui-button>
+          <ui-button id="exportJsonBtn">Export Backup JSON</ui-button>
+        </ui-row-wrap>
+        <div id="offlinePacksList" style="margin-top:12px;"></div>
+      </ui-card>
+
+      <ui-card>
+        <ui-row style="padding-top:0;">
+          <ui-button id="prevMonthBtn" style="padding:8px 12px;">◀</ui-button>
+          <strong id="calendarMonthLabel">Month</strong>
+          <ui-button id="nextMonthBtn" style="padding:8px 12px;">▶</ui-button>
+        </ui-row>
+        <ui-divider></ui-divider>
+        <div class="calendar-scroll" id="calendarContainer">
+          <div class="muted">Your saved monthly timetable will appear here.</div>
+        </div>
+      </ui-card>
+    </page-calendar>
+
+    <!-- 4. SETTINGS -->
+    <page-settings hidden>
+      <ui-title>Settings</ui-title>
+
+      <ui-subtitle>Location &amp; Calculation</ui-subtitle>
+      <ui-card>
+        <label class="field-label" for="cityInput">City</label>
+        <ui-input>
+          <input id="cityInput" type="text" value="Southend-on-Sea">
+        </ui-input>
+        <label class="field-label" for="countryInput">Country</label>
+        <ui-input>
+          <input id="countryInput" type="text" value="United Kingdom">
+        </ui-input>
+        <label class="field-label" for="methodSelect">Calculation Method</label>
+        <ui-select>
+          <select id="methodSelect">
+            <option value="3">Muslim World League (MWL)</option>
+            <option value="2">ISNA (North America)</option>
+            <option value="4">Umm al-Qura (Makkah)</option>
+            <option value="5">Egyptian General Authority</option>
+            <option value="1">Univ. of Islamic Sciences, Karachi</option>
+            <option value="15">Moonsighting Committee</option>
+            <option value="13">Diyanet (Turkey)</option>
+          </select>
+        </ui-select>
+        <label class="field-label" for="schoolSelect">Primary Asr Highlight (Both Shown)</label>
+        <ui-select>
+          <select id="schoolSelect">
+            <option value="0">Shafi / Maliki / Hanbali</option>
+            <option value="1">Hanafi</option>
+          </select>
+        </ui-select>
+        <ui-button id="saveSettingsBtn" variant="primary" full style="margin-top:14px;">Save &amp; Download Full Year</ui-button>
+      </ui-card>
+
+      <ui-subtitle>Appearance &amp; Toolbar</ui-subtitle>
+      <ui-card>
+        <ui-row>
+          <span>Toolbar Position</span>
+          <div style="min-width:155px;">
+            <ui-select>
+              <select id="toolbarPosSelect" aria-label="Toolbar position">
+                <option value="responsive">Auto (Responsive)</option>
+                <option value="bottom">Bottom Dock</option>
+                <option value="top">Top Pill Bar</option>
+                <option value="left">Left Rail</option>
+              </select>
+            </ui-select>
+          </div>
+        </ui-row>
+        <ui-divider></ui-divider>
+        <ui-row>
+          <span>Color Scheme</span>
+          <div style="min-width:155px;">
+            <ui-select>
+              <select id="themeSelect">
+                <option value="auto">System (Auto)</option>
+                <option value="light">Light</option>
+                <option value="dark">Dark</option>
+              </select>
+            </ui-select>
+          </div>
+        </ui-row>
+        <ui-divider></ui-divider>
+        <ui-row style="flex-wrap:wrap;">
+          <span>Accent Color</span>
+          <div class="accent-swatches" id="accentSwatches" role="group" aria-label="Accent color">
+            <input id="accentPicker" type="color" value="#007aff" aria-label="Custom accent color">
+          </div>
+        </ui-row>
+        <ui-divider></ui-divider>
+        <ui-row>
+          <span>Surface Blur</span>
+          <ui-badge id="blurValue">16px</ui-badge>
+        </ui-row>
+        <ui-slider>
+          <input id="blurSlider" type="range" min="0" max="32" value="16">
+        </ui-slider>
+      </ui-card>
+
+      <ui-subtitle>App &amp; Diagnostics</ui-subtitle>
+      <ui-card>
+        <ui-row>
+          <span>Install PWA</span>
+          <ui-button id="installBtn" variant="primary">Install</ui-button>
+        </ui-row>
+        <ui-divider></ui-divider>
+        <ui-row>
+          <span>24-Hour Time Format</span>
+          <ui-toggle>
+            <input id="clock24Toggle" type="checkbox" checked>
+            <span class="track"></span>
+          </ui-toggle>
+        </ui-row>
+        <ui-divider></ui-divider>
+        <ui-row>
+          <span>Request Persistent Storage</span>
+          <ui-toggle>
+            <input id="persistToggle" type="checkbox">
+            <span class="track"></span>
+          </ui-toggle>
+        </ui-row>
+        <ui-divider></ui-divider>
+        <ui-row>
+          <span>Diagnostics &amp; Logs</span>
+          <ui-button id="openDebugBtn">Open Debug Log</ui-button>
+        </ui-row>
+      </ui-card>
+    </page-settings>
+  </app-container>
+
+  <!-- Debug Log Dialog -->
+  <dialog id="debugDialog">
+    <ui-row style="padding-top: 0; margin-bottom: 10px;">
+      <div>
+        <strong style="font-size: 17px;">Debug Log</strong>
+        <div id="debugSummary" class="muted" style="margin-top: 2px;">Loading logs…</div>
+      </div>
+      <ui-button id="closeDebug">Close</ui-button>
+    </ui-row>
+    <ui-row-wrap style="margin-bottom: 12px;">
+      <ui-button id="copyDebugBtn" variant="primary">Copy Logs</ui-button>
+      <ui-button id="clearDebugBtn" variant="danger">Clear Logs</ui-button>
+    </ui-row-wrap>
+    <div id="debugLogs" aria-live="polite"></div>
+  </dialog>
+
+  <!-- Floating Navigation Bar -->
+  <nav-bar>
+    <nav-home aria-current="page">
+      <ui-icon><svg viewBox="0 0 24 24" width="20" height="20"><use href="#icon-home"></use></svg></ui-icon>
+      <ui-label>Today</ui-label>
+    </nav-home>
+    <nav-masjid>
+      <ui-icon><svg viewBox="0 0 24 24" width="20" height="20"><use href="#icon-masjid"></use></svg></ui-icon>
+      <ui-label>Masjid</ui-label>
+    </nav-masjid>
+    <nav-calendar>
+      <ui-icon><svg viewBox="0 0 24 24" width="20" height="20"><use href="#icon-calendar"></use></svg></ui-icon>
+      <ui-label>Calendar</ui-label>
+    </nav-calendar>
+    <nav-settings>
+      <ui-icon><svg viewBox="0 0 24 24" width="20" height="20"><use href="#icon-settings"></use></svg></ui-icon>
+      <ui-label>Settings</ui-label>
+    </nav-settings>
+  </nav-bar>
+
+  <script>
+    "use strict";
+
+    const SETTINGS_KEY = "prayer-pwa-settings-v4";
+    const YEAR_PACKS_KEY = "prayer-pwa-year-packs-v1";
+    const DEBUG_KEY = "prayer-pwa-debug-v1";
+    const MAX_DEBUG_ENTRIES = 200;
+    const PRAYER_KEYS = ["Fajr", "Sunrise", "Dhuhr", "Asr", "Maghrib", "Isha"];
+    const PRAYER_ICONS = {
+      Fajr: "🌅",
+      Sunrise: "☀️",
+      Dhuhr: "🌤️",
+      Asr: "⛅",
+      Maghrib: "🌇",
+      Isha: "🌙"
+    };
+    const DEFAULT_ACCENT = "#007aff";
+    const MASJIDBOX_MCP_URL = "https://mcp.masjidbox.com/public";
+    const $ = id => document.getElementById(id);
+
+    const ACCENT_PRESETS = [
+      { name: "Blue", hex: "#007aff" },
+      { name: "Purple", hex: "#af52de" },
+      { name: "Pink", hex: "#ff2d55" },
+      { name: "Red", hex: "#ff3b30" },
+      { name: "Orange", hex: "#ff9500" },
+      { name: "Green", hex: "#34c759" },
+      { name: "Teal", hex: "#00b4d8" }
+    ];
+
+    let settings = {
+      city: "Southend-on-Sea",
+      country: "United Kingdom",
+      lat: null,
+      lon: null,
+      areaLabel: "",
+      method: "3",
+      school: "0",
+      clock24: true,
+      accent: DEFAULT_ACCENT,
+      scheduleView: "list",
+      toolbarMode: "responsive",
+      theme: "auto",
+      blurPx: 16,
+      masjidProvider: "all",
+      salahClockSlugs: "",
+      londonPtKey: "",
+      selectedMasjidSource: "masjidbox",
+      selectedMasjidId: "",
+      selectedMasjidName: "",
+      selectedMasjidUrl: "",
+      customApiUrl: "",
+      customApiKey: ""
+    };
+
+    let currentDayEntry = null;
+    let countdownTimer = null;
+    let installPrompt = null;
+    let calendarMonthOffset = 0;
+    let debugEntries = [];
+
+    // Debug logging
+    function debugLog(level, message, details = null) {
+      const entry = {
+        time: new Date().toISOString(),
+        level,
+        message: String(message),
+        details
+      };
+      debugEntries.push(entry);
+      if (debugEntries.length > MAX_DEBUG_ENTRIES) {
+        debugEntries = debugEntries.slice(-MAX_DEBUG_ENTRIES);
+      }
+      try { localStorage.setItem(DEBUG_KEY, JSON.stringify(debugEntries)); } catch {}
+      if ($("debugDialog")?.open) renderDebugLogs();
+    }
+
+    function loadDebugLogs() {
+      try {
+        const stored = JSON.parse(localStorage.getItem(DEBUG_KEY) || "[]");
+        if (Array.isArray(stored)) debugEntries = stored.slice(-MAX_DEBUG_ENTRIES);
+      } catch {
+        debugEntries = [];
+      }
+    }
+
+    function renderDebugLogs() {
+      const list = $("debugLogs");
+      if (!list) return;
+      list.replaceChildren();
+      const errors = debugEntries.filter(e => e.level === "error").length;
+      const warnings = debugEntries.filter(e => e.level === "warn").length;
+      $("debugSummary").textContent = `${debugEntries.length} events · ${errors} errors · ${warnings} warnings`;
+
+      if (!debugEntries.length) {
+        list.innerHTML = `<div class="muted">No events recorded yet.</div>`;
+        return;
+      }
+
+      for (const entry of debugEntries.slice().reverse()) {
+        const item = document.createElement("div");
+        item.className = "debug-entry";
+        item.innerHTML = `
+          <div style="display:flex;justify-content:space-between;gap:8px;">
+            <strong>[${entry.level.toUpperCase()}]</strong>
+            <span class="muted">${new Date(entry.time).toLocaleTimeString()}</span>
+          </div>
+          <div style="margin-top:4px;">${escapeHtml(entry.message)}</div>
+        `;
+        if (entry.details != null) {
+          const pre = document.createElement("pre");
+          pre.textContent = typeof entry.details === "string"
+            ? entry.details
+            : JSON.stringify(entry.details, null, 2);
+          item.append(pre);
+        }
+        list.append(item);
+      }
+    }
+
+    // Navigation
+    const pages = Array.from(document.querySelectorAll("app-container > *"));
+    const navItems = Array.from(document.querySelectorAll("nav-bar > *"));
+
+    function showPage(name) {
+      pages.forEach(p => p.hidden = p.tagName.toLowerCase() !== `page-${name}`);
+      navItems.forEach(n => {
+        if (n.tagName.toLowerCase() === `nav-${name}`) {
+          n.setAttribute("aria-current", "page");
+        } else {
+          n.removeAttribute("aria-current");
+        }
+      });
+      if (name === "calendar") {
+        renderOfflinePacks();
+        renderCalendarMonth();
+      }
+    }
+
+    navItems.forEach(nav => {
+      const tag = nav.tagName.toLowerCase();
+      if (!tag.startsWith("nav-")) return;
+      nav.setAttribute("role", "button");
+      nav.setAttribute("tabindex", "0");
+      nav.addEventListener("click", () => showPage(tag.slice(4)));
+      nav.addEventListener("keydown", e => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          showPage(tag.slice(4));
+        }
+      });
+    });
+
+    function applyToolbarPosition(mode) {
+      const valid = ["responsive", "bottom", "top", "left"];
+      const chosen = valid.includes(mode) ? mode : "responsive";
+      settings.toolbarMode = chosen;
+      document.body.classList.remove("toolbar-responsive", "toolbar-bottom", "toolbar-top", "toolbar-left");
+      document.body.classList.add(`toolbar-${chosen}`);
+      if ($("toolbarPosSelect")) $("toolbarPosSelect").value = chosen;
+    }
+
+    function applyTheme(theme) {
+      const valid = ["auto", "light", "dark"];
+      const chosen = valid.includes(theme) ? theme : "auto";
+      settings.theme = chosen;
+      document.documentElement.style.colorScheme = chosen === "auto" ? "light dark" : chosen;
+      if ($("themeSelect")) $("themeSelect").value = chosen;
+    }
+
+    function applyBlur(pxVal) {
+      const num = Math.max(0, Math.min(32, Number(pxVal) || 0));
+      settings.blurPx = num;
+      const px = `${num}px`;
+      if ($("blurSlider")) $("blurSlider").value = String(num);
+      if ($("blurValue")) $("blurValue").textContent = px;
+      const appContainer = document.querySelector("app-container");
+      if (appContainer) {
+        appContainer.style.backdropFilter = `blur(${px})`;
+        appContainer.style.webkitBackdropFilter = `blur(${px})`;
+      }
+    }
+
+    function updateGreeting() {
+      const h = new Date().getHours();
+      let timeGreeting = "Good evening";
+      if (h < 12) timeGreeting = "Good morning";
+      else if (h < 17) timeGreeting = "Good afternoon";
+      $("greetingText").textContent = `Assalamu Alaikum · ${timeGreeting}`;
+    }
+
+    function applyAccent(hex) {
+      const safeHex = /^#[0-9a-fA-F]{6}$/.test(hex) ? hex.toLowerCase() : DEFAULT_ACCENT;
+      settings.accent = safeHex;
+      document.documentElement.style.setProperty("--accent", safeHex);
+      if ($("accentPicker")) $("accentPicker").value = safeHex;
+      document.querySelectorAll(".accent-swatch").forEach(btn => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.hex === safeHex));
+      });
+    }
+
+    function initAccentSwatches() {
+      const wrap = $("accentSwatches");
+      if (!wrap) return;
+      wrap.querySelectorAll(".accent-swatch").forEach(n => n.remove());
+      const picker = $("accentPicker");
+      for (const preset of ACCENT_PRESETS) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "accent-swatch";
+        btn.dataset.hex = preset.hex;
+        btn.title = preset.name;
+        btn.setAttribute("aria-label", `${preset.name} accent color`);
+        btn.setAttribute("aria-pressed", String(settings.accent === preset.hex));
+        btn.style.backgroundColor = preset.hex;
+        btn.addEventListener("click", () => {
+          applyAccent(preset.hex);
+          saveSettings();
+        });
+        wrap.insertBefore(btn, picker || null);
+      }
+    }
+
+    function applyScheduleView(view) {
+      const validViews = ["list", "large-list", "card"];
+      const mode = validViews.includes(view) ? view : "list";
+      settings.scheduleView = mode;
+      const collection = $("prayerCollection");
+      collection.className = `prayer-collection view-${mode}`;
+      document.querySelectorAll(".view-btn").forEach(btn => {
+        btn.setAttribute("aria-pressed", String(btn.dataset.view === mode));
+      });
+    }
+
+    // Full-Year Offline Pack Storage
+    function loadYearPacks() {
+      try {
+        const raw = JSON.parse(localStorage.getItem(YEAR_PACKS_KEY) || "[]");
+        return Array.isArray(raw) ? raw : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function saveYearPacks(packs) {
+      localStorage.setItem(YEAR_PACKS_KEY, JSON.stringify(packs));
+      renderOfflinePacks();
+    }
+
+    function yearPackId(year) {
+      const locKey = (settings.lat != null && settings.lon != null)
+        ? `gps:${settings.lat.toFixed(2)},${settings.lon.toFixed(2)}`
+        : `city:${settings.city.toLowerCase()},${settings.country.toLowerCase()}`;
+      return `${locKey}|m${settings.method}|${year}`;
+    }
+
+    function findYearPack(year) {
+      return loadYearPacks().find(p => p.id === yearPackId(year)) || null;
+    }
+
+    function getDayEntryFromYearPack(pack, dateObj = new Date()) {
+      if (!pack || !pack.months) return null;
+      const mKey = String(dateObj.getMonth() + 1);
+      const dayNum = dateObj.getDate();
+      const monthDays = pack.months[mKey];
+      if (!Array.isArray(monthDays)) return null;
+      return monthDays.find(d => Number(d?.date?.gregorian?.day) === dayNum) || null;
+    }
+
+    function cleanTime(raw) {
+      return String(raw || "").split(" ")[0].trim();
+    }
+
+    function formatDisplayTime(hhmm) {
+      const [hStr, mStr] = cleanTime(hhmm).split(":");
+      const h = Number(hStr), m = Number(mStr);
+      if (Number.isNaN(h) || Number.isNaN(m)) return hhmm;
+      if (settings.clock24) return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+      const suffix = h >= 12 ? "PM" : "AM";
+      const h12 = h % 12 || 12;
+      return `${h12}:${String(m).padStart(2, "0")} ${suffix}`;
+    }
+
+    function mergeSchoolDays(shafiDays, hanafiDays) {
+      const hanafiByDay = new Map();
+      for (const hDay of hanafiDays) {
+        hanafiByDay.set(Number(hDay?.date?.gregorian?.day), cleanTime(hDay?.timings?.Asr));
+      }
+      return shafiDays.map(sDay => {
+        const dayNum = Number(sDay?.date?.gregorian?.day);
+        return {
+          date: sDay.date,
+          timings: {
+            Fajr: cleanTime(sDay?.timings?.Fajr),
+            Sunrise: cleanTime(sDay?.timings?.Sunrise),
+            Dhuhr: cleanTime(sDay?.timings?.Dhuhr),
+            Asr: cleanTime(sDay?.timings?.Asr),
+            Maghrib: cleanTime(sDay?.timings?.Maghrib),
+            Isha: cleanTime(sDay?.timings?.Isha)
+          },
+          asrShafi: cleanTime(sDay?.timings?.Asr),
+          asrHanafi: hanafiByDay.get(dayNum) || cleanTime(sDay?.timings?.Asr)
+        };
+      });
+    }
+
+    async function fetchYearCalendarForSchool(year, school) {
+      let url;
+      if (settings.lat != null && settings.lon != null) {
+        url = `https://api.aladhan.com/v1/calendar/${year}?latitude=${settings.lat}&longitude=${settings.lon}&method=${settings.method}&school=${school}`;
+      } else {
+        url = `https://api.aladhan.com/v1/calendarByCity/${year}?city=${encodeURIComponent(settings.city)}&country=${encodeURIComponent(settings.country)}&method=${settings.method}&school=${school}`;
+      }
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const json = await res.json();
+      if (!json.data || typeof json.data !== "object") {
+        throw new Error("Unexpected calendar response");
+      }
+      return json.data;
+    }
+
+    async function downloadFullYearOffline(year = new Date().getFullYear(), silent = false) {
+      if (!navigator.onLine) {
+        if (!silent) setHomeStatus("You appear to be offline. Connect to download the full year.", true);
+        return false;
+      }
+
+      const areaName = settings.areaLabel || `${settings.city}, ${settings.country}`;
+      setHomeStatus(`Saving all 12 months of ${year} for ${areaName}…`);
+      $("sourceBadge").textContent = "Syncing Year…";
+      $("sourceBadge").className = "";
+
+      try {
+        const [shafiMonths, hanafiMonths] = await Promise.all([
+          fetchYearCalendarForSchool(year, 0),
+          fetchYearCalendarForSchool(year, 1)
+        ]);
+
+        const mergedMonths = {};
+        for (let m = 1; m <= 12; m++) {
+          const sDays = shafiMonths[String(m)] || shafiMonths[m] || [];
+          const hDays = hanafiMonths[String(m)] || hanafiMonths[m] || [];
+          mergedMonths[String(m)] = mergeSchoolDays(sDays, hDays);
+        }
+
+        const packs = loadYearPacks();
+        const id = yearPackId(year);
+        const newPack = {
+          id,
+          year,
+          areaName,
+          city: settings.city,
+          country: settings.country,
+          method: settings.method,
+          downloadedAt: Date.now(),
+          months: mergedMonths
+        };
+
+        const idx = packs.findIndex(p => p.id === id);
+        if (idx === -1) packs.unshift(newPack);
+        else packs[idx] = newPack;
+        saveYearPacks(packs);
+
+        const todayEntry = getDayEntryFromYearPack(newPack, new Date());
+        if (todayEntry) {
+          renderDayEntry(todayEntry, `${areaName} · ${year} Saved Offline`);
+        }
+        $("sourceBadge").textContent = `${year} Offline Ready`;
+        $("sourceBadge").className = "good";
+        setHomeStatus(`All 12 months of ${year} are saved offline for ${areaName} (Shafi & Hanafi Asr).`, false, true);
+        return true;
+      } catch (err) {
+        debugLog("error", "Full-year sync failed", err.message);
+        $("sourceBadge").textContent = "Offline";
+        $("sourceBadge").className = "";
+        setHomeStatus(`Couldn't download the full year right now: ${err.message}`, true);
+        return false;
+      }
+    }
+
+    async function reverseGeocodeArea(lat, lon) {
+      try {
+        const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${lat}&lon=${lon}&zoom=10`;
+        const res = await fetch(url, { headers: { Accept: "application/json" } });
+        if (!res.ok) return null;
+        const data = await res.json();
+        const addr = data.address || {};
+        const town = addr.city || addr.town || addr.village || addr.suburb || addr.county || "";
+        const country = addr.country || "";
+        if (town && country) return { town, country, label: `${town}, ${country}` };
+        if (town) return { town, country: settings.country, label: town };
+      } catch {}
+      return null;
+    }
+
+    function detectAreaAndDownloadYear(userTriggered = false) {
+      if (!navigator.geolocation) {
+        if (userTriggered) setHomeStatus("Location isn't available in this browser — enter your city in Settings instead.", true);
+        return;
+      }
+      if (userTriggered) setHomeStatus("Detecting your area so we can save the full year…");
+      navigator.geolocation.getCurrentPosition(async pos => {
+        const { latitude, longitude } = pos.coords;
+        settings.lat = latitude;
+        settings.lon = longitude;
+        const geo = await reverseGeocodeArea(latitude, longitude);
+        if (geo) {
+          settings.city = geo.town;
+          settings.country = geo.country;
+          settings.areaLabel = geo.label;
+          $("cityInput").value = geo.town;
+          $("countryInput").value = geo.country;
+        } else {
+          settings.areaLabel = `Your Area (${latitude.toFixed(2)}, ${longitude.toFixed(2)})`;
+        }
+        saveSettings();
+        const year = new Date().getFullYear();
+        const existing = findYearPack(year);
+        if (existing && !userTriggered) {
+          const todayEntry = getDayEntryFromYearPack(existing, new Date());
+          if (todayEntry) renderDayEntry(todayEntry, `${settings.areaLabel} · ${year} Saved Offline`);
+          $("sourceBadge").textContent = `${year} Offline Ready`;
+          $("sourceBadge").className = "good";
+          return;
+        }
+        await downloadFullYearOffline(year, !userTriggered);
+      }, () => {
+        if (userTriggered) {
+          setHomeStatus("Location access was declined. You can set your city in Settings and still save the full year offline.", true);
+        }
+      }, { timeout: 8000 });
+    }
+
+    function renderOfflinePacks() {
+      const packs = loadYearPacks();
+      $("offlinePackCount").textContent = `${packs.length} ${packs.length === 1 ? "year" : "years"} saved`;
+      const container = $("offlinePacksList");
+      if (!container) return;
+      container.replaceChildren();
+
+      if (!packs.length) {
+        container.innerHTML = `<div class="muted">No full-year packs saved yet. Tap "Detect Area & Save Year" on Today or "Re-Download Full Year" above.</div>`;
+        return;
+      }
+
+      for (const pack of packs) {
+        const bytes = new Blob([JSON.stringify(pack)]).size;
+        const kb = Math.max(1, Math.round(bytes / 1024));
+        const item = document.createElement("div");
+        item.className = "pack-item";
+        item.innerHTML = `
+          <ui-row style="padding:0;">
+            <div>
+              <strong>${pack.year} · ${pack.areaName || `${pack.city}, ${pack.country}`}</strong>
+              <div class="muted">12 months · Shafi &amp; Hanafi Asr · ${kb} KB</div>
+            </div>
+            <ui-button data-pack-id="${pack.id}" variant="danger" style="padding:7px 12px;font-size:12px;">Remove</ui-button>
+          </ui-row>
+        `;
+        item.querySelector("ui-button").addEventListener("click", () => {
+          saveYearPacks(loadYearPacks().filter(p => p.id !== pack.id));
+        });
+        container.append(item);
+      }
+    }
+
+    function renderCalendarMonth() {
+      const now = new Date();
+      const target = new Date(now.getFullYear(), now.getMonth() + calendarMonthOffset, 1);
+      const year = target.getFullYear();
+      const month = target.getMonth() + 1;
+      const label = target.toLocaleString("en-GB", { month: "long", year: "numeric" });
+      $("calendarMonthLabel").textContent = label;
+      $("monthBadge").textContent = label;
+
+      const pack = findYearPack(year);
+      const days = pack?.months?.[String(month)] || [];
+      if (!days.length) {
+        $("calendarContainer").innerHTML = `<div class="muted">No offline data saved for ${label} yet. Tap "Re-Download Full Year" above when online.</div>`;
+        return;
+      }
+
+      const isCurrentMonth = (year === now.getFullYear() && month === (now.getMonth() + 1));
+      const todayNum = now.getDate();
+      let html = `<table class="month-table"><thead><tr><th>Day</th><th>Fajr</th><th>Sunrise</th><th>Dhuhr</th><th>Asr (Shafi / Hanafi)</th><th>Maghrib</th><th>Isha</th></tr></thead><tbody>`;
+      for (const d of days) {
+        const dayNum = Number(d.date.gregorian.day);
+        const t = d.timings;
+        const sAsr = cleanTime(d.asrShafi || t.Asr);
+        const hAsr = cleanTime(d.asrHanafi || t.Asr);
+        html += `<tr class="${(isCurrentMonth && dayNum === todayNum) ? "today" : ""}">
+          <td>${dayNum}</td>
+          <td>${formatDisplayTime(t.Fajr)}</td>
+          <td>${formatDisplayTime(t.Sunrise)}</td>
+          <td>${formatDisplayTime(t.Dhuhr)}</td>
+          <td>${formatDisplayTime(sAsr)} / ${formatDisplayTime(hAsr)}</td>
+          <td>${formatDisplayTime(t.Maghrib)}</td>
+          <td>${formatDisplayTime(t.Isha)}</td>
+        </tr>`;
+      }
+      html += `</tbody></table>`;
+      $("calendarContainer").innerHTML = html;
+    }
+
+    function exportOfflineJson() {
+      const packs = loadYearPacks();
+      if (!packs.length) {
+        setHomeStatus("No saved prayer packs to export yet.", true);
+        return;
+      }
+      const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), packs }, null, 2)], {
+        type: "application/json"
+      });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `prayer-times-${settings.city.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.json`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+
+    function timeToTodayDate(hhmm, dayOffset = 0) {
+      const now = new Date();
+      const [h, m] = cleanTime(hhmm).split(":").map(Number);
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, h, m, 0);
+    }
+
+    function renderDayEntry(entry, labelOverride) {
+      const timings = entry?.timings;
+      if (!timings) return;
+      currentDayEntry = entry;
+
+      const asrShafi = cleanTime(entry.asrShafi || timings.Asr);
+      const asrHanafi = cleanTime(entry.asrHanafi || timings.Asr);
+      const primaryAsr = settings.school === "1" ? asrHanafi : asrShafi;
+
+      const hijri = entry?.date?.hijri;
+      if (hijri) {
+        $("hijriDate").textContent = `${hijri.day} ${hijri.month.en} ${hijri.year}`;
+      }
+      $("locationLabel").textContent = labelOverride || settings.areaLabel || `${settings.city}, ${settings.country}`;
+
+      const collection = $("prayerCollection");
+      collection.replaceChildren();
+
+      const now = new Date();
+      let nextPrayer = null;
+      let prevPrayerDt = timeToTodayDate(timings.Fajr, -1);
+
+      for (const name of PRAYER_KEYS) {
+        const raw = name === "Asr" ? primaryAsr : cleanTime(timings[name]);
+        const dt = timeToTodayDate(raw, 0);
+        if (dt <= now && name !== "Sunrise") {
+          prevPrayerDt = dt;
+        }
+        const isNext = !nextPrayer && name !== "Sunrise" && dt > now;
+        if (isNext) nextPrayer = { name, raw, dt };
+
+        const item = document.createElement("div");
+        item.className = "prayer-item" + (isNext ? " next" : "");
+        const icon = PRAYER_ICONS[name] || "";
+
+        if (name === "Asr") {
+          item.innerHTML = `
+            <div class="prayer-left">
+              <span class="prayer-emoji">${icon}</span>
+              <span class="prayer-name">Asr</span>
+            </div>
+            <div class="asr-subtimes">
+              <span>Shafi: <strong>${formatDisplayTime(asrShafi)}</strong></span>
+              <span>Hanafi: <strong>${formatDisplayTime(asrHanafi)}</strong></span>
+            </div>
+          `;
+        } else {
+          item.innerHTML = `
+            <div class="prayer-left">
+              <span class="prayer-emoji">${icon}</span>
+              <span class="prayer-name">${name}</span>
+            </div>
+            <span class="prayer-time">${formatDisplayTime(raw)}</span>
+          `;
+        }
+        collection.append(item);
+      }
+
+      if (!nextPrayer) {
+        const rawFajr = cleanTime(timings.Fajr);
+        nextPrayer = {
+          name: "Fajr (Tomorrow)",
+          raw: rawFajr,
+          dt: timeToTodayDate(rawFajr, 1)
+        };
+      }
+
+      $("nextPrayerName").textContent = nextPrayer.name;
+      $("nextPrayerTime").textContent = formatDisplayTime(nextPrayer.raw);
+
+      if (countdownTimer) clearInterval(countdownTimer);
+      const updateCountdown = () => {
+        const nowMs = Date.now();
+        const diff = nextPrayer.dt - nowMs;
+        if (diff <= 0) {
+          $("countdownText").textContent = "It's time for " + nextPrayer.name;
+          $("dayProgressFill").style.width = "100%";
+          return;
+        }
+        const totalWindow = Math.max(1, nextPrayer.dt - prevPrayerDt);
+        const elapsed = Math.max(0, Math.min(totalWindow, nowMs - prevPrayerDt));
+        $("dayProgressFill").style.width = `${Math.round((elapsed / totalWindow) * 100)}%`;
+
+        const hrs = Math.floor(diff / 3600000);
+        const mins = Math.floor((diff % 3600000) / 60000);
+        const secs = Math.floor((diff % 60000) / 1000);
+        $("countdownText").textContent = `Starts in ${hrs}h ${mins}m ${secs}s`;
+      };
+      updateCountdown();
+      countdownTimer = setInterval(updateCountdown, 1000);
+    }
+
+    function setHomeStatus(msg, isError = false, isGood = false) {
+      const el = $("homeStatus");
+      el.hidden = !msg;
+      el.textContent = msg;
+      el.className = "status-note" + (isError ? " error" : (isGood ? " good" : ""));
+    }
+
+    function setMasjidStatus(msg, isError = false) {
+      const el = $("masjidSearchStatus");
+      el.hidden = !msg;
+      el.textContent = msg;
+      el.className = "status-note" + (isError ? " error" : "");
+    }
+
+    // Mawaqit integration with 401 detection & optional token/proxy
+    function getMawaqitBaseUrl() {
+      const custom = String($("customApiUrl")?.value || settings.customApiUrl || "").trim();
+      if (custom && custom.includes("mawaqit")) {
+        return custom.replace(/\/+$/, "");
+      }
+      return "https://mawaqit.net";
+    }
+
+    function getMawaqitHeaders() {
+      const token = String($("customApiKey")?.value || settings.customApiKey || "").trim();
+      const headers = { Accept: "application/json" };
+      if (token) {
+        headers.Authorization = token.toLowerCase().startsWith("bearer ") ? token : `Bearer ${token}`;
+        headers["Api-Access-Token"] = token.replace(/^bearer\s+/i, "");
+      }
+      return headers;
+    }
+
+    function resolveMawaqitIqama(athanStr, iqamaStr) {
+      if (!iqamaStr) return "";
+      const raw = String(iqamaStr).trim();
+      if (/^[+-]\d+$/.test(raw) && athanStr) {
+        const [h, m] = cleanTime(athanStr).split(":").map(Number);
+        if (!Number.isNaN(h) && !Number.isNaN(m)) {
+          const total = (h * 60 + m + Number(raw) + 1440) % 1440;
+          const nh = Math.floor(total / 60);
+          const nm = total % 60;
+          return `${String(nh).padStart(2, "0")}:${String(nm).padStart(2, "0")}`;
+        }
+      }
+      return cleanTime(raw);
+    }
+
+    async function searchMawaqitMosques({ name = "", town = "", lat = null, lon = null }) {
+      const base = getMawaqitBaseUrl();
+      const qWord = [name, town].filter(Boolean).join(" ").trim();
+      const params = new URLSearchParams();
+      if (qWord) params.set("word", qWord);
+      if (lat != null && lon != null) {
+        params.set("lat", String(lat));
+        params.set("lon", String(lon));
+      }
+      const url = `${base}/api/2.0/mosque/search?${params.toString()}`;
+      const res = await fetch(url, { headers: getMawaqitHeaders() });
+      if (res.status === 401) {
+        const err = new Error("Mawaqit API returned 401 Unauthorized (token required or third-party access restricted).");
+        err.status = 401;
+        throw err;
+      }
+      if (!res.ok) throw new Error(`Mawaqit HTTP ${res.status}`);
+      const data = await res.json();
+      const arr = Array.isArray(data) ? data : (Array.isArray(data?.mosques) ? data.mosques : []);
+      return arr
+        .filter(m => m && typeof m === "object" && (m.name || m.label))
+        .map(m => ({
+          id: String(m.uuid || m.id || m.slug || ""),
+          slug: String(m.slug || ""),
+          name: String(m.name || m.label || "Masjid").trim(),
+          address: String(m.localisation || m.address || "").trim(),
+          city: String(m.city || "").trim(),
+          country: String(m.country || "").trim(),
+          source: "mawaqit"
+        }));
+    }
+
+    async function fetchMawaqitPrayerTimes(mosqueId, mosqueName = "") {
+      const base = getMawaqitBaseUrl();
+      const res = await fetch(`${base}/api/2.0/mosque/${encodeURIComponent(mosqueId)}/prayer-times`, {
+        headers: getMawaqitHeaders()
+      });
+      if (res.status === 401) {
+        const err = new Error("Mawaqit prayer times returned 401 Unauthorized (token required).");
+        err.status = 401;
+        throw err;
+      }
+      if (!res.ok) throw new Error(`Mawaqit times HTTP ${res.status}`);
+      const raw = await res.json();
+
+      const now = new Date();
+      const mIdx = now.getMonth();
+      const dIdx = now.getDate() - 1;
+      const timesArr = Array.isArray(raw?.times) ? raw.times : [];
+      const dayTimes = Array.isArray(timesArr[mIdx]?.[dIdx])
+        ? timesArr[mIdx][dIdx]
+        : (Array.isArray(raw?.times) ? raw.times : []);
+      const iqamaArr = Array.isArray(raw?.iqama) ? raw.iqama : [];
+      const dayIqama = Array.isArray(iqamaArr[mIdx]?.[dIdx])
+        ? iqamaArr[mIdx][dIdx]
+        : (Array.isArray(raw?.iqama) ? raw.iqama : []);
+
+      const keys = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
+      const prayers = {};
+      keys.forEach((k, idx) => {
+        const athan = cleanTime(dayTimes[idx] || "");
+        const iq = idx === 1 ? "" : resolveMawaqitIqama(athan, dayIqama[idx] || "");
+        if (athan || iq) {
+          prayers[k] = { athan, iqamah: iq };
+        }
+      });
+
+      const jumuahRaw = Array.isArray(raw?.jumua) ? raw.jumua : (raw?.jumuah ? [raw.jumuah] : []);
+      const services = jumuahRaw.map(j => {
+        if (typeof j === "string") return { iqamah: cleanTime(j) };
+        return {
+          athan: cleanTime(j?.athan || j?.adhan || ""),
+          iqamah: cleanTime(j?.iqamah || j?.time || "")
+        };
+      });
+
+      return {
+        masjid: {
+          name: raw?.name || mosqueName || settings.selectedMasjidName || "Selected Masjid",
+          address: raw?.localisation || raw?.address || "",
+          city: raw?.city || "",
+          country: raw?.country || ""
+        },
+        timesFromMasjid: true,
+        freshness: "Mawaqit",
+        days: [{ prayers }],
+        jumuahServices: services
+      };
+    }
+
+
+    // Additional Masjid / Timetable APIs: Salah Clock & London Prayer Times
+    const SALAH_CLOCK_API_BASE = "https://salahclock.app/api/v1";
+    const LONDON_PT_API_URL = "https://www.londonprayertimes.com/api/times/";
+
+    function getConfiguredSalahClockSlugs(queryName = "") {
+      const fromInput = String($("salahClockSlugInput")?.value || settings.salahClockSlugs || "");
+      const list = fromInput
+        .split(/[\s,]+/)
+        .map(s => s.trim().toLowerCase().replace(/^\/+|\/+$/g, ""))
+        .filter(Boolean);
+      if (list.length) return Array.from(new Set(list));
+      const cleanQ = String(queryName || "").trim().toLowerCase();
+      if (cleanQ && /^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(cleanQ)) {
+        return [cleanQ];
+      }
+      return [];
+    }
+
+    function normalizeSalahClockPayload(data, slug = "") {
+      const clockObj = data?.clock || data?.mosque || {};
+      const name = String(clockObj?.name || data?.name || slug || "Salah Clock Masjid").trim();
+      const prayers = {};
+      const rowsSource = data?.today || data?.prayers || data?.times || {};
+
+      const mapPrayerKey = rawKey => {
+        const k = String(rawKey || "").toLowerCase().trim();
+        if (k === "fajr" || k === "subh") return "fajr";
+        if (k === "sunrise" || k === "shuruq") return "sunrise";
+        if (k === "dhuhr" || k === "zuhr") return "dhuhr";
+        if (k === "asr") return "asr";
+        if (k === "maghrib") return "maghrib";
+        if (k === "isha") return "isha";
+        return null;
+      };
+
+      const extractSlot = val => {
+        if (!val) return null;
+        if (typeof val === "string") return { athan: cleanTime(val), iqamah: "" };
+        const athan = cleanTime(val.adhan_local || val.athan_local || val.adhan || val.athan || val.start || val.time || "");
+        const iqamah = cleanTime(val.iqamah_local || val.iqama_local || val.iqamah || val.iqama || val.jamaat || "");
+        return (athan || iqamah) ? { athan, iqamah } : null;
+      };
+
+      if (Array.isArray(rowsSource)) {
+        for (const r of rowsSource) {
+          const mapped = mapPrayerKey(r?.name || r?.prayer || r?.key);
+          if (mapped) {
+            const slot = extractSlot(r);
+            if (slot) prayers[mapped] = slot;
+          }
+        }
+      } else if (rowsSource && typeof rowsSource === "object") {
+        for (const [k, v] of Object.entries(rowsSource)) {
+          const mapped = mapPrayerKey(k);
+          if (mapped) {
+            const slot = extractSlot(v);
+            if (slot) prayers[mapped] = slot;
+          }
+        }
+      }
+
+      const jumuahList = [];
+      const rawJumuah = data?.jummah || data?.jumuah || data?.jumua || rowsSource?.jummah || rowsSource?.jumuah;
+      if (Array.isArray(rawJumuah)) {
+        rawJumuah.forEach(j => {
+          const slot = extractSlot(j);
+          if (slot) jumuahList.push(slot);
+        });
+      } else if (rawJumuah) {
+        const slot = extractSlot(rawJumuah);
+        if (slot) jumuahList.push(slot);
+      }
+
+      return {
+        masjid: {
+          name,
+          address: String(clockObj?.address || clockObj?.location || "").trim(),
+          city: String(clockObj?.city || "").trim(),
+          country: String(clockObj?.country || "").trim()
+        },
+        timesFromMasjid: true,
+        freshness: "Salah Clock API",
+        days: [{ prayers }],
+        jumuahServices: jumuahList
+      };
+    }
+
+    async function searchSalahClockMosques({ name = "", town = "" }) {
+      const slugs = getConfiguredSalahClockSlugs(name);
+      if (!slugs.length) return [];
+      const qFilter = [name, town].map(s => String(s || "").trim().toLowerCase()).filter(Boolean);
+      const out = [];
+
+      await Promise.allSettled(slugs.map(async slug => {
+        const res = await fetch(`${SALAH_CLOCK_API_BASE}/clocks/${encodeURIComponent(slug)}`, {
+          headers: { Accept: "application/json" }
+        });
+        if (!res.ok) {
+          debugLog("warn", `Salah Clock lookup failed for slug "${slug}"`, { status: res.status });
+          return;
+        }
+        const json = await res.json();
+        const normalized = normalizeSalahClockPayload(json, slug);
+        const displayName = normalized.masjid.name || slug;
+        const hay = `${displayName} ${slug} ${normalized.masjid.address} ${normalized.masjid.city}`.toLowerCase();
+        if (qFilter.length && !qFilter.some(tok => hay.includes(tok))) return;
+        out.push({
+          id: slug,
+          slug,
+          name: displayName,
+          address: normalized.masjid.address,
+          city: normalized.masjid.city,
+          country: normalized.masjid.country,
+          url: `https://salahclock.app/api/v1/clocks/${encodeURIComponent(slug)}`,
+          source: "salahclock"
+        });
+      }));
+
+      return out;
+    }
+
+    async function fetchSalahClockPrayerTimes(slug, fallbackName = "") {
+      const cleanSlug = String(slug || "").trim();
+      const res = await fetch(`${SALAH_CLOCK_API_BASE}/clocks/${encodeURIComponent(cleanSlug)}`, {
+        headers: { Accept: "application/json" }
+      });
+      if (!res.ok) {
+        throw new Error(`Salah Clock HTTP ${res.status}`);
+      }
+      const json = await res.json();
+      const normalized = normalizeSalahClockPayload(json, cleanSlug);
+      if (!normalized.masjid.name && fallbackName) normalized.masjid.name = fallbackName;
+      return normalized;
+    }
+
+    function getLondonPtEndpointAndKey() {
+      const customUrl = String($("customApiUrl")?.value || settings.customApiUrl || "").trim();
+      const endpoint = customUrl.includes("londonprayertimes") ? customUrl : LONDON_PT_API_URL;
+      const key = String($("londonPtKeyInput")?.value || settings.londonPtKey || $("customApiKey")?.value || settings.customApiKey || "").trim();
+      return { endpoint, key };
+    }
+
+    function normalizeLondonPtPayload(data, city = "london") {
+      const dayObj = (data?.times && typeof data.times === "object" && !Array.isArray(data.times))
+        ? Object.values(data.times)[0]
+        : (data?.today || data || {});
+
+      const slotFromPair = (athanVal, jamatVal) => {
+        const athan = cleanTime(athanVal || "");
+        const iqamah = cleanTime(jamatVal || "");
+        return (athan || iqamah) ? { athan, iqamah } : null;
+      };
+
+      const prayers = {};
+      const f = slotFromPair(dayObj.fajr, dayObj.fajr_jamat || dayObj.fajr_iqamah);
+      if (f) prayers.fajr = f;
+      const s = slotFromPair(dayObj.sunrise, "");
+      if (s) prayers.sunrise = s;
+      const d = slotFromPair(dayObj.dhuhr || dayObj.zuhr, dayObj.dhuhr_jamat || dayObj.zuhr_jamat);
+      if (d) prayers.dhuhr = d;
+      const a = slotFromPair(dayObj.asr, dayObj.asr_jamat || dayObj.asr_2);
+      if (a) prayers.asr = a;
+      const m = slotFromPair(dayObj.magrib || dayObj.maghrib, dayObj.magrib_jamat || dayObj.maghrib_jamat);
+      if (m) prayers.maghrib = m;
+      const i = slotFromPair(dayObj.isha, dayObj.isha_jamat);
+      if (i) prayers.isha = i;
+
+      const jumuahServices = [];
+      const jTime = cleanTime(dayObj.jummah || dayObj.jumuah || dayObj.dhuhr_jamat || "");
+      if (jTime) jumuahServices.push({ iqamah: jTime });
+
+      return {
+        masjid: {
+          name: `London Prayer Times (${String(data?.city || city || "London").trim()})`,
+          address: "",
+          city: String(data?.city || city || "London").trim(),
+          country: "United Kingdom"
+        },
+        timesFromMasjid: true,
+        freshness: "London Prayer Times API",
+        days: [{ prayers }],
+        jumuahServices
+      };
+    }
+
+    async function searchLondonPtMosques({ name = "", town = "" }) {
+      const { key } = getLondonPtEndpointAndKey();
+      const combined = `${name} ${town}`.toLowerCase();
+      const mentionsLondon = combined.includes("london") || combined.includes("lpt") || combined.includes("london prayer");
+      if (!key && !mentionsLondon) return [];
+      return [{
+        id: "london",
+        name: "London Prayer Times Timetable",
+        city: "London",
+        country: "United Kingdom",
+        address: "Daily Salah & Jamaat schedule",
+        source: "londonpt"
+      }];
+    }
+
+    async function fetchLondonPtPrayerTimes(city = "london", fallbackName = "") {
+      const { endpoint, key } = getLondonPtEndpointAndKey();
+      const now = new Date();
+      const yyyy = now.getFullYear();
+      const mm = String(now.getMonth() + 1).padStart(2, "0");
+      const dd = String(now.getDate()).padStart(2, "0");
+      const sep = endpoint.includes("?") ? "&" : "?";
+      const params = new URLSearchParams({
+        format: "json",
+        date: `${yyyy}-${mm}-${dd}`,
+        "24hours": "true",
+        city: String(city || "london").toLowerCase()
+      });
+      if (key) params.set("key", key);
+      const res = await fetch(`${endpoint}${sep}${params.toString()}`, {
+        headers: { Accept: "application/json" }
+      });
+      if (!res.ok) throw new Error(`London Prayer Times HTTP ${res.status}`);
+      const json = await res.json();
+      const normalized = normalizeLondonPtPayload(json, city);
+      if (fallbackName) normalized.masjid.name = fallbackName;
+      return normalized;
+    }
+
+    function mergeMosqueResults(...sourceLists) {
+      const merged = [];
+      const seenByKey = new Map();
+
+      const normKey = item => {
+        const n = String(item?.name || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        const c = String(item?.city || item?.town || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        return `${n}|${c}`;
+      };
+
+      for (const group of sourceLists) {
+        for (const item of (group || [])) {
+          if (!item || typeof item !== "object" || !item.name) continue;
+          const src = item.source || "masjidbox";
+          const k = normKey(item);
+          const existing = (k && k !== "|") ? seenByKey.get(k) : null;
+          if (existing) {
+            existing.sources = Array.from(new Set([...(existing.sources || [existing.source]), src]));
+            if (!existing.address && item.address) existing.address = item.address;
+            if (!existing.city && item.city) existing.city = item.city;
+            if (!existing.country && item.country) existing.country = item.country;
+            if (src === "mawaqit" && !existing.mawaqitId && item.id) existing.mawaqitId = item.id;
+            if (src === "salahclock" && !existing.salahClockSlug && item.id) existing.salahClockSlug = item.id;
+          } else {
+            const entry = {
+              ...item,
+              source: src,
+              sources: [src],
+              mawaqitId: src === "mawaqit" ? item.id : undefined,
+              salahClockSlug: src === "salahclock" ? item.id : undefined
+            };
+            if (k && k !== "|") seenByKey.set(k, entry);
+            merged.push(entry);
+          }
+        }
+      }
+
+      return merged;
+    }
+
+    async function searchMasjidboxWithSource(args, provider = settings.masjidProvider || "all") {
+      const mode = ["all", "both", "masjidbox", "mawaqit", "salahclock", "londonpt"].includes(provider) ? provider : "all";
+      const includeAll = mode === "all" || mode === "both";
+
+      const runMsj = async () => {
+        const msjArgs = (args.latitude != null && args.longitude != null)
+          ? { latitude: args.latitude, longitude: args.longitude }
+          : { query: [args.name, args.town].filter(Boolean).join(" ").trim() };
+        const data = await callMasjidboxTool("find_masjid", msjArgs);
+        return normalizeMasjidItems(data).map(m => ({ ...m, source: "masjidbox" }));
+      };
+      const runMwq = async () => {
+        return await searchMawaqitMosques({
+          name: args.name || "",
+          town: args.town || "",
+          lat: args.latitude ?? null,
+          lon: args.longitude ?? null
+        });
+      };
+      const runSalahClock = async () => {
+        return await searchSalahClockMosques({ name: args.name || "", town: args.town || "" });
+      };
+      const runLondonPt = async () => {
+        return await searchLondonPtMosques({ name: args.name || "", town: args.town || "" });
+      };
+
+      const promises = [
+        (includeAll || mode === "masjidbox") ? runMsj() : Promise.resolve([]),
+        (includeAll || mode === "mawaqit") ? runMwq() : Promise.resolve([]),
+        (includeAll || mode === "salahclock") ? runSalahClock() : Promise.resolve([]),
+        (includeAll || mode === "londonpt") ? runLondonPt() : Promise.resolve([])
+      ];
+
+      const [msjRes, mwqRes, scRes, lptRes] = await Promise.allSettled(promises);
+
+      const msjItems = msjRes.status === "fulfilled" ? msjRes.value : [];
+      const mwqItems = mwqRes.status === "fulfilled" ? mwqRes.value : [];
+      const scItems = scRes.status === "fulfilled" ? scRes.value : [];
+      const lptItems = lptRes.status === "fulfilled" ? lptRes.value : [];
+
+      const mwqAuthError = mwqRes.status === "rejected" && (mwqRes.reason?.status === 401 || /401/.test(mwqRes.reason?.message || ""));
+      if (mwqAuthError) {
+        debugLog("warn", "Mawaqit returned 401 Unauthorized", { mode, message: mwqRes.reason?.message });
+      }
+
+      const allResults = [msjRes, mwqRes, scRes, lptRes];
+      const anyFulfilled = allResults.some(r => r.status === "fulfilled");
+      if (!msjItems.length && !mwqItems.length && !scItems.length && !lptItems.length && !anyFulfilled) {
+        const firstErr = allResults.find(r => r.status === "rejected")?.reason;
+        const err = new Error(firstErr?.message || "Search failed");
+        err.status = firstErr?.status;
+        throw err;
+      }
+
+      const items = mergeMosqueResults(msjItems, mwqItems, scItems, lptItems);
+      items.mwqAuthError = mwqAuthError;
+      items.msjCount = msjItems.length;
+      return items;
+    }
+
+    async function callMasjidboxTool(toolName, args) {
+      const res = await fetch(MASJIDBOX_MCP_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json, text/event-stream"
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: Date.now(),
+          method: "tools/call",
+          params: {
+            name: toolName,
+            arguments: args
+          }
+        })
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const text = await res.text();
+      let payload;
+      try {
+        payload = JSON.parse(text);
+      } catch {
+        const dataLine = text.split("\n").find(l => l.startsWith("data:"));
+        payload = dataLine ? JSON.parse(dataLine.slice(5).trim()) : null;
+      }
+      if (payload?.error) {
+        throw new Error(payload.error.message || "MasjidBox MCP error");
+      }
+      if (payload?.result?.isError) {
+        const errText = (payload.result.content || []).map(p => p?.text || "").filter(Boolean).join(" ");
+        throw new Error(errText || "MasjidBox tool returned an error");
+      }
+      if (payload?.result?.structuredContent && typeof payload.result.structuredContent === "object") {
+        return payload.result.structuredContent;
+      }
+      const contentList = Array.isArray(payload?.result?.content) ? payload.result.content : [];
+      for (const part of contentList) {
+        if (!part || typeof part.text !== "string") continue;
+        const rawText = part.text.trim();
+        if (!rawText) continue;
+        try {
+          const parsed = JSON.parse(rawText);
+          if (parsed && typeof parsed === "object") return parsed;
+        } catch {
+          const jsonStart = rawText.indexOf("{");
+          const arrStart = rawText.indexOf("[");
+          const cutIdx = (jsonStart >= 0 && arrStart >= 0) ? Math.min(jsonStart, arrStart) : Math.max(jsonStart, arrStart);
+          if (cutIdx >= 0) {
+            try {
+              const sliced = rawText.slice(cutIdx);
+              const parsed = JSON.parse(sliced);
+              if (parsed && typeof parsed === "object") return parsed;
+            } catch {}
+          }
+        }
+      }
+      if (payload?.result && typeof payload.result === "object") return payload.result;
+      return { masjids: [] };
+    }
+
+    function renderMasjidResults(items, fallbackQuery) {
+      const list = $("masjidResults");
+      const title = $("masjidResultsTitle");
+      list.replaceChildren();
+      title.hidden = false;
+
+      if (!Array.isArray(items) || !items.length) {
+        const card = document.createElement("div");
+        card.className = "masjid-result";
+        card.innerHTML = `
+          <div class="masjid-result-title">No direct matches found</div>
+          <div class="muted" style="margin:4px 0 10px;">
+            You can search directly on MasjidBox for "${escapeHtml(fallbackQuery || "your mosque")}".
+          </div>
+          <ui-button variant="primary" id="openSearchFallbackBtn">Search on MasjidBox.com</ui-button>
+        `;
+        card.querySelector("#openSearchFallbackBtn").addEventListener("click", () => {
+          const q = encodeURIComponent(fallbackQuery || settings.city);
+          window.open(`https://www.google.com/search?q=site:masjidbox.com+${q}`, "_blank", "noopener");
+        });
+        list.append(card);
+        return;
+      }
+
+      for (const m of items) {
+        if (!m || typeof m !== "object" || !m.name) continue;
+        const name = String(m.name || m.title || "Masjid").trim();
+        const addr = getMasjidSubtitle(m);
+        const pageUrl = getMasjidPageUrl(m);
+        const card = document.createElement("div");
+        card.className = "masjid-result";
+        card.innerHTML = `
+          <div class="masjid-result-title">${escapeHtml(name)}</div>
+          <div class="muted" style="margin:4px 0 10px;">${escapeHtml(addr || "MasjidBox listing")}</div>
+          <ui-row-wrap style="gap:8px;">
+            <ui-button variant="primary" class="pick-masjid-btn" style="padding:8px 14px;font-size:13px;">View Prayer Times</ui-button>
+          </ui-row-wrap>
+        `;
+        card.querySelector(".pick-masjid-btn").addEventListener("click", () => {
+          const { source: chosenSource, id: masjidId } = resolveSourceAndId(m);
+          if (!masjidId) {
+            setMasjidStatus("This listing didn't include a mosque ID or slug.", true);
+            return;
+          }
+          settings.selectedMasjidSource = chosenSource;
+          settings.selectedMasjidId = masjidId;
+          settings.selectedMasjidName = name;
+          settings.selectedMasjidUrl = pageUrl;
+          saveSettings();
+          loadMasjidTimesViaApi(masjidId, name);
+        });
+        list.append(card);
+      }
+    }
+
+    function formatSlotTime(slot) {
+      if (!slot) return "—";
+      if (typeof slot === "string") return formatDisplayTime(slot);
+      const athan = slot.athan || slot.adhan || slot.start || "";
+      const iqamah = slot.iqamah || slot.jamaat || "";
+      if (athan && iqamah) return `${formatDisplayTime(athan)} · Iqamah ${formatDisplayTime(iqamah)}`;
+      if (athan) return formatDisplayTime(athan);
+      if (iqamah) return `Iqamah ${formatDisplayTime(iqamah)}`;
+      return "—";
+    }
+
+    function renderMasjidScheduleFromApi(timesData, jumuahData) {
+      const card = $("masjidFrameCard");
+      const scheduleEl = $("masjidApiSchedule");
+      const jumuahEl = $("masjidJumuahBox");
+      const noteEl = $("masjidApiSourceNote");
+      if (!card || !scheduleEl || !jumuahEl || !noteEl) return;
+
+      const masjidObj = timesData?.masjid || {};
+      const title = masjidObj.name || settings.selectedMasjidName || "Selected Masjid";
+      const addr = [masjidObj.address, masjidObj.city, masjidObj.country].filter(Boolean).join(", ");
+      $("selectedMasjidTitle").textContent = title;
+      $("selectedMasjidMeta").textContent = addr || "";
+
+      const fromMasjid = timesData?.timesFromMasjid;
+      const freshness = timesData?.freshness ? ` · ${timesData.freshness}` : "";
+      noteEl.hidden = false;
+      noteEl.className = "status-note";
+      noteEl.textContent = (fromMasjid === true)
+        ? `Published by masjid via ${timesData?.freshness || "MasjidBox API"}${freshness === ` · ${timesData?.freshness}` ? "" : freshness}`
+        : (fromMasjid === false ? `Calculated by MasjidBox API${freshness}` : "Loaded via MasjidBox API");
+
+      const days = Array.isArray(timesData?.days) ? timesData.days : [];
+      const todayRow = days[0] || timesData?.today || null;
+      const prayers = todayRow?.prayers || todayRow?.timings || null;
+
+      if (prayers && typeof prayers === "object") {
+        const names = ["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"];
+        let html = `<div class="prayer-collection view-list">`;
+        for (const key of names) {
+          const val = prayers[key] ?? prayers[key.charAt(0).toUpperCase() + key.slice(1)];
+          if (val == null) continue;
+          html += `
+            <div class="prayer-item">
+              <div class="prayer-left">
+                <span class="prayer-emoji">${PRAYER_ICONS[key.charAt(0).toUpperCase() + key.slice(1)] || "🕌"}</span>
+                <span class="prayer-name">${escapeHtml(key.charAt(0).toUpperCase() + key.slice(1))}</span>
+              </div>
+              <span class="prayer-time">${escapeHtml(formatSlotTime(val))}</span>
+            </div>
+          `;
+        }
+        html += `</div>`;
+        scheduleEl.innerHTML = html;
+      } else {
+        scheduleEl.innerHTML = `<div class="muted">No daily prayer slots returned for today via API.</div>`;
+      }
+
+      const services = Array.isArray(jumuahData?.services)
+        ? jumuahData.services
+        : (Array.isArray(todayRow?.jumuahServices) ? todayRow.jumuahServices : []);
+
+      if (services.length) {
+        const svcHtml = services.map((s, i) => {
+          const a = s?.athan ? formatDisplayTime(s.athan) : "—";
+          const q = s?.iqamah ? formatDisplayTime(s.iqamah) : "—";
+          return `<div class="muted">Jumu'ah ${i + 1}: Athan ${escapeHtml(a)} · Iqamah ${escapeHtml(q)}</div>`;
+        }).join("");
+        jumuahEl.innerHTML = `<div class="pack-item"><strong>Jumu'ah</strong>${svcHtml}</div>`;
+      } else {
+        jumuahEl.innerHTML = "";
+      }
+
+      card.hidden = false;
+    }
+
+    async function loadMasjidTimesViaApi(masjidId, masjidName = "") {
+      if (!masjidId) {
+        $("masjidFrameCard").hidden = true;
+        return;
+      }
+      $("masjidFrameCard").hidden = false;
+      $("selectedMasjidTitle").textContent = masjidName || settings.selectedMasjidName || "Selected Masjid";
+      $("masjidApiSourceNote").hidden = false;
+      $("masjidApiSourceNote").className = "status-note";
+      $("masjidApiSourceNote").textContent = "Fetching prayer times…";
+      $("masjidApiSchedule").innerHTML = "";
+      $("masjidJumuahBox").innerHTML = "";
+
+      try {
+        const srcKind = settings.selectedMasjidSource || "masjidbox";
+        if (srcKind === "mawaqit") {
+          const mwqData = await fetchMawaqitPrayerTimes(masjidId, masjidName);
+          renderMasjidScheduleFromApi(mwqData, { services: mwqData.jumuahServices || [] });
+        } else if (srcKind === "salahclock") {
+          const scData = await fetchSalahClockPrayerTimes(masjidId, masjidName);
+          renderMasjidScheduleFromApi(scData, { services: scData.jumuahServices || [] });
+        } else if (srcKind === "londonpt") {
+          const lptData = await fetchLondonPtPrayerTimes(masjidId, masjidName);
+          renderMasjidScheduleFromApi(lptData, { services: lptData.jumuahServices || [] });
+        } else {
+          const [timesData, jumuahData] = await Promise.all([
+            callMasjidboxTool("get_prayer_times", { masjidId, period: "today" }),
+            callMasjidboxTool("get_jumuah_times", { masjidId }).catch(() => null)
+          ]);
+          renderMasjidScheduleFromApi(timesData, jumuahData);
+        }
+      } catch (err) {
+        debugLog("error", "Load masjid times failed", { masjidId, status: err.status, message: err.message });
+        $("masjidApiSourceNote").className = "status-note error";
+        $("masjidApiSourceNote").textContent = err.status === 401
+          ? "Mawaqit returned 401 Unauthorized (authenticated token required). Select a MasjidBox listing or provide a token/proxy below."
+          : `Could not load prayer times: ${err.message}`;
+      }
+    }
+
+    function showSelectedMasjid() {
+      if (!settings.selectedMasjidId && !settings.selectedMasjidName) {
+        $("masjidFrameCard").hidden = true;
+        return;
+      }
+      if (settings.selectedMasjidId) {
+        loadMasjidTimesViaApi(settings.selectedMasjidId, settings.selectedMasjidName);
+      } else {
+        $("masjidFrameCard").hidden = false;
+        $("selectedMasjidTitle").textContent = settings.selectedMasjidName;
+      }
+    }
+
+    let liveSearchTimer = null;
+    let liveSearchSeq = 0;
+    let dropdownItems = [];
+    let dropdownActiveIndex = -1;
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function escapeRegExp(str) {
+      return String(str || "").replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function highlightExactString(text, needle) {
+      const raw = String(text || "");
+      const safeText = escapeHtml(raw);
+      const cleanNeedle = String(needle || "").trim();
+      if (!cleanNeedle) return safeText;
+      const tokens = Array.from(new Set(
+        [cleanNeedle, ...foldFuzzyText(cleanNeedle).split(" ").filter(t => t.length >= 2)]
+      )).sort((a, b) => b.length - a.length);
+      let out = safeText;
+      for (const tok of tokens) {
+        if (!tok) continue;
+        try {
+          const re = new RegExp(`(${escapeRegExp(escapeHtml(tok))})`, "gi");
+          out = out.replace(re, `<span class="dropdown-option-match">$1</span>`);
+        } catch {}
+      }
+      return out;
+    }
+
+    function hideMasjidDropdown() {
+      const dd = $("masjidDropdown");
+      dd.hidden = true;
+      dd.style.display = "none";
+      dd.replaceChildren();
+      dropdownItems = [];
+      dropdownActiveIndex = -1;
+      $("masjidSearchName").setAttribute("aria-expanded", "false");
+    }
+
+    function getMasjidPageUrl(m) {
+      return m?.pageUrl || m?.page || m?.url || m?.prayerTimesUrl || (m?.slug ? `https://masjidbox.com/prayer-times/${m.slug}` : "");
+    }
+
+    function formatSourceLabel(src) {
+      if (src === "mawaqit") return "Mawaqit";
+      if (src === "salahclock") return "Salah Clock";
+      if (src === "londonpt") return "London Prayer Times";
+      return "MasjidBox";
+    }
+
+    function getMasjidSubtitle(m) {
+      const parts = [m?.address, m?.town, m?.city, m?.country].filter(Boolean);
+      const base = parts.join(", ");
+      const dist = (typeof m?.distanceKm === "number") ? `${m.distanceKm} km away` : "";
+      const srcs = Array.isArray(m?.sources) && m.sources.length ? m.sources : [m?.source || "masjidbox"];
+      const srcTag = srcs.map(formatSourceLabel).join(" + ");
+      return [srcTag, base, dist].filter(Boolean).join(" · ") || `${srcTag} mosque`;
+    }
+
+    function resolveSourceAndId(m) {
+      const srcs = Array.isArray(m?.sources) && m.sources.length ? m.sources : [m?.source || "masjidbox"];
+      if (srcs.includes("masjidbox")) {
+        return { source: "masjidbox", id: String(m?.id || m?.masjidId || "").trim() };
+      }
+      if (srcs.includes("salahclock")) {
+        return { source: "salahclock", id: String(m?.salahClockSlug || m?.slug || m?.id || "").trim() };
+      }
+      if (srcs.includes("londonpt")) {
+        return { source: "londonpt", id: String(m?.city || m?.id || "london").trim() };
+      }
+      if (srcs.includes("mawaqit")) {
+        return { source: "mawaqit", id: String(m?.mawaqitId || m?.id || "").trim() };
+      }
+      return { source: m?.source || "masjidbox", id: String(m?.id || "").trim() };
+    }
+
+    function selectMasjidItem(m) {
+      const name = String(m?.name || m?.title || "Masjid").trim();
+      const { source: chosenSource, id: masjidId } = resolveSourceAndId(m);
+      $("masjidSearchName").value = name;
+      hideMasjidDropdown();
+      if (!masjidId) {
+        setMasjidStatus("This listing didn't include a mosque ID or slug.", true);
+        return;
+      }
+      settings.selectedMasjidSource = chosenSource;
+      settings.selectedMasjidId = masjidId;
+      settings.selectedMasjidName = name;
+      settings.selectedMasjidUrl = getMasjidPageUrl(m);
+      saveSettings();
+      loadMasjidTimesViaApi(masjidId, name);
+      setMasjidStatus("");
+    }
+
+
+    // Fuzzy / "fussy" search engine (diacritic-insensitive, mosque-prefix tolerant, typo/token-tolerant)
+    function foldFuzzyText(str) {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/['’`´.-]+/g, " ")
+        .replace(/[^a-z0-9\s]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function stripMosqueNoiseTokens(folded) {
+      const noise = new Set([
+        "mosque", "masjid", "masjidul", "masjidal", "mosquee", "moschee",
+        "islamic", "centre", "center", "cultural", "trust", "society",
+        "jamia", "jami", "jame", "al", "el", "an", "as", "at", "ar", "ash", "az"
+      ]);
+      const tokens = foldFuzzyText(folded).split(" ").filter(Boolean);
+      const core = tokens.filter(t => !noise.has(t));
+      return core.length ? core : tokens;
+    }
+
+    function damerauLevenshtein(a, b) {
+      const s = String(a || "");
+      const t = String(b || "");
+      const m = s.length;
+      const n = t.length;
+      if (!m) return n;
+      if (!n) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(
+            dp[i - 1][j] + 1,
+            dp[i][j - 1] + 1,
+            dp[i - 1][j - 1] + cost
+          );
+          if (
+            i > 1 && j > 1 &&
+            s[i - 1] === t[j - 2] &&
+            s[i - 2] === t[j - 1]
+          ) {
+            dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
+          }
+        }
+      }
+      return dp[m][n];
+    }
+
+    function tokenFuzzyScore(qToken, candTokens, candJoined) {
+      if (!qToken) return 0;
+      if (candJoined.includes(qToken)) return 100 + Math.min(30, qToken.length * 3);
+      let best = 0;
+      for (const ct of candTokens) {
+        if (!ct) continue;
+        if (ct === qToken) return 110;
+        if (ct.startsWith(qToken)) best = Math.max(best, 85 + Math.min(20, qToken.length * 2));
+        else if (qToken.startsWith(ct) && ct.length >= 3) best = Math.max(best, 72);
+        else if (ct.includes(qToken)) best = Math.max(best, 68);
+
+        const maxLen = Math.max(qToken.length, ct.length);
+        if (maxLen >= 3) {
+          const dist = damerauLevenshtein(qToken, ct);
+          const allowed = maxLen <= 4 ? 1 : (maxLen <= 7 ? 2 : 3);
+          if (dist <= allowed) {
+            const sim = Math.max(20, Math.round((1 - dist / maxLen) * 75));
+            best = Math.max(best, sim);
+          }
+        }
+      }
+      return best;
+    }
+
+    function scoreFuzzyMosque(item, queryName, queryTown) {
+      const rawName = String(item?.name || item?.title || "");
+      const rawLoc = [item?.address, item?.town, item?.city, item?.country].filter(Boolean).join(" ");
+      const fName = foldFuzzyText(rawName);
+      const fLoc = foldFuzzyText(rawLoc);
+      const fAll = `${fName} ${fLoc}`.trim();
+
+      const nameTokens = fName.split(" ").filter(Boolean);
+      const coreNameTokens = stripMosqueNoiseTokens(fName);
+      const locTokens = fLoc.split(" ").filter(Boolean);
+      const allTokens = [...nameTokens, ...locTokens];
+
+      const qNameFolded = foldFuzzyText(queryName);
+      const qTownFolded = foldFuzzyText(queryTown);
+      const qNameTokens = stripMosqueNoiseTokens(qNameFolded);
+      const qTownTokens = qTownFolded.split(" ").filter(Boolean);
+
+      if (!qNameTokens.length && !qTownTokens.length) {
+        return { match: true, score: 10 };
+      }
+
+      let totalScore = 0;
+      let matchedNameCount = 0;
+
+      if (qNameTokens.length) {
+        if (qNameFolded && fName.includes(qNameFolded)) {
+          totalScore += 140;
+          matchedNameCount = qNameTokens.length;
+        }
+        for (const qt of qNameTokens) {
+          const s = Math.max(
+            tokenFuzzyScore(qt, coreNameTokens, coreNameTokens.join(" ")),
+            tokenFuzzyScore(qt, nameTokens, fName),
+            Math.round(tokenFuzzyScore(qt, allTokens, fAll) * 0.7)
+          );
+          if (s >= 35) {
+            matchedNameCount += 1;
+            totalScore += s;
+          }
+        }
+        const minNeeded = qNameTokens.length === 1 ? 1 : Math.max(1, Math.ceil(qNameTokens.length * 0.5));
+        if (matchedNameCount < minNeeded && !qTownTokens.length) {
+          return { match: false, score: 0 };
+        }
+      }
+
+      let matchedTownCount = 0;
+      if (qTownTokens.length) {
+        if (qTownFolded && fLoc.includes(qTownFolded)) {
+          totalScore += 90;
+          matchedTownCount = qTownTokens.length;
+        }
+        for (const tt of qTownTokens) {
+          const s = tokenFuzzyScore(tt, locTokens.length ? locTokens : allTokens, fLoc || fAll);
+          if (s >= 38) {
+            matchedTownCount += 1;
+            totalScore += s;
+          }
+        }
+        if (qNameTokens.length && matchedNameCount === 0 && matchedTownCount === 0) {
+          return { match: false, score: 0 };
+        }
+        if (!qNameTokens.length && matchedTownCount === 0) {
+          return { match: false, score: 0 };
+        }
+      }
+
+      return { match: true, score: totalScore };
+    }
+
+    function filterExactMatches(items, exactName, exactTown, { strictTown = false } = {}) {
+      const list = Array.isArray(items) ? items.filter(m => m && typeof m === "object" && m.name) : [];
+      const hasName = Boolean(String(exactName || "").trim());
+      const hasTown = Boolean(String(exactTown || "").trim());
+      if (!hasName && !hasTown) return list;
+
+      const scored = [];
+      for (const m of list) {
+        const res = scoreFuzzyMosque(m, exactName, exactTown);
+        if (res.match) {
+          scored.push({ item: m, score: res.score });
+        }
+      }
+
+      if (scored.length) {
+        scored.sort((a, b) => b.score - a.score);
+        return scored.map(x => x.item);
+      }
+
+      if (hasName && hasTown && !strictTown) {
+        const nameOnly = [];
+        for (const m of list) {
+          const res = scoreFuzzyMosque(m, exactName, "");
+          if (res.match) nameOnly.push({ item: m, score: res.score });
+        }
+        if (nameOnly.length) {
+          nameOnly.sort((a, b) => b.score - a.score);
+          return nameOnly.map(x => x.item);
+        }
+      }
+
+      return list;
+    }
+
+    function renderDropdownOptions(items, exactName, exactTown, statusLabel = "Exact string matches") {
+      const dd = $("masjidDropdown");
+      dd.replaceChildren();
+      dropdownItems = items;
+      dropdownActiveIndex = -1;
+
+      if (!items.length) {
+        hideMasjidDropdown();
+        return;
+      }
+
+      const meta = document.createElement("div");
+      meta.className = "dropdown-meta";
+      meta.innerHTML = `<span>${escapeHtml(statusLabel)}</span><span>${items.length}</span>`;
+      dd.append(meta);
+
+      items.forEach((m, idx) => {
+        const name = String(m.name || m.title || "Masjid").trim();
+        const addr = getMasjidSubtitle(m);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "dropdown-option";
+        btn.setAttribute("role", "option");
+        btn.setAttribute("aria-selected", "false");
+        btn.innerHTML = `
+          <span class="dropdown-option-title">${highlightExactString(name, exactName)}</span>
+          <span class="dropdown-option-sub">${highlightExactString(addr, exactTown || exactName)}</span>
+        `;
+        btn.addEventListener("mouseenter", () => setDropdownActive(idx));
+        btn.addEventListener("click", () => selectMasjidItem(m));
+        dd.append(btn);
+      });
+
+      const anchor = $("masjidSearchName").closest("ui-input") || $("masjidSearchName");
+      const rect = anchor.getBoundingClientRect();
+      const wrapRect = $("masjidSearchName").closest(".dropdown-wrap")?.getBoundingClientRect();
+      const leftPos = wrapRect ? wrapRect.left : rect.left;
+      const widthPos = wrapRect ? wrapRect.width : rect.width;
+      dd.style.left = `${Math.round(leftPos)}px`;
+      dd.style.right = "auto";
+      dd.style.transform = "none";
+      dd.style.width = `${Math.round(widthPos)}px`;
+      dd.style.top = `${Math.round(rect.bottom + 6)}px`;
+      dd.hidden = false;
+      dd.style.display = "block";
+      $("masjidSearchName").setAttribute("aria-expanded", "true");
+    }
+
+    function setDropdownActive(idx) {
+      const opts = Array.from($("masjidDropdown").querySelectorAll(".dropdown-option"));
+      if (!opts.length) return;
+      dropdownActiveIndex = ((idx % opts.length) + opts.length) % opts.length;
+      opts.forEach((el, i) => {
+        const active = i === dropdownActiveIndex;
+        el.classList.toggle("active", active);
+        el.setAttribute("aria-selected", String(active));
+        if (active) el.scrollIntoView({ block: "nearest" });
+      });
+    }
+
+    async function runLiveMasjidDropdownSearch() {
+      const exactName = $("masjidSearchName").value;
+      const trimmedName = exactName.trim();
+
+      if (!trimmedName) {
+        hideMasjidDropdown();
+        return;
+      }
+
+      const seq = ++liveSearchSeq;
+      try {
+        const args = { name: trimmedName };
+        const rawResults = await searchMasjidboxWithSource(args, settings.masjidProvider);
+        if (seq !== liveSearchSeq) return;
+        const filtered = filterExactMatches(rawResults, exactName, "");
+        const exactMatches = filtered.length ? filtered : rawResults;
+        renderDropdownOptions(exactMatches, exactName, "", "Fuzzy matches");
+      } catch {
+        if (seq === liveSearchSeq) hideMasjidDropdown();
+      }
+    }
+
+    function scheduleLiveDropdownSearch() {
+      if (liveSearchTimer) clearTimeout(liveSearchTimer);
+      liveSearchTimer = setTimeout(runLiveMasjidDropdownSearch, 180);
+    }
+
+    function normalizeMasjidItems(data) {
+      const raw = Array.isArray(data)
+        ? data
+        : (Array.isArray(data?.masjids) ? data.masjids : (Array.isArray(data?.results) ? data.results : []));
+      return raw.filter(item => item && typeof item === "object" && typeof item.name === "string" && item.name.trim().length > 0);
+    }
+
+    async function searchMasjidbox(useLocation = false) {
+      const exactName = $("masjidSearchName").value;
+      const nameQuery = exactName.trim();
+      const queryLabel = nameQuery;
+
+      if (!useLocation && !queryLabel) {
+        setMasjidStatus("Enter a mosque name to search.", true);
+        return;
+      }
+
+      const provLabel = settings.masjidProvider === "mawaqit"
+        ? "Mawaqit"
+        : (settings.masjidProvider === "masjidbox"
+            ? "MasjidBox"
+            : (settings.masjidProvider === "salahclock"
+                ? "Salah Clock"
+                : (settings.masjidProvider === "londonpt" ? "London Prayer Times" : "All Sources")));
+      setMasjidStatus(`Searching ${provLabel}…`);
+      try {
+        let args = {};
+        if (useLocation && settings.lat != null && settings.lon != null) {
+          args = { latitude: settings.lat, longitude: settings.lon };
+        } else {
+          const coreWords = stripMosqueNoiseTokens(nameQuery);
+          const broadName = coreWords.length ? coreWords.join(" ") : nameQuery;
+          args = { name: broadName };
+        }
+        let results = await searchMasjidboxWithSource(args, settings.masjidProvider);
+        if (!results.length && nameQuery && args.name !== nameQuery) {
+          results = await searchMasjidboxWithSource({ name: nameQuery }, settings.masjidProvider);
+        }
+
+        const mwq401 = Boolean(results.mwqAuthError);
+        if (useLocation) {
+          hideMasjidDropdown();
+          renderMasjidResults(results, queryLabel || "Nearby");
+        } else {
+          const filtered = filterExactMatches(results, exactName, "");
+          const matches = filtered.length ? filtered : results;
+          renderDropdownOptions(matches, exactName, "", `${provLabel} matches`);
+          renderMasjidResults(matches, queryLabel);
+        }
+
+        if (mwq401 && settings.masjidProvider === "mawaqit") {
+          setMasjidStatus("Mawaqit returned 401 Unauthorized (token required or third-party access restricted). Switch source to 'MasjidBox' or 'Both' to use MasjidBox results.", true);
+        } else if (mwq401 && results.length) {
+          setMasjidStatus(`Mawaqit returned 401 Unauthorized (token required) — showing ${results.length} MasjidBox result(s) instead.`, false);
+        } else {
+          setMasjidStatus(results.length ? "" : `No mosques returned for "${queryLabel}".`, !results.length);
+        }
+      } catch (err) {
+        hideMasjidDropdown();
+        debugLog("error", "Mosque search failed", { status: err.status, message: err.message });
+        if (err.status === 401 || /401/.test(err.message || "")) {
+          setMasjidStatus("Mawaqit returned 401 Unauthorized (API token required). Switch source to 'MasjidBox' or add a token/proxy below.", true);
+        } else {
+          setMasjidStatus("Search couldn't connect directly from the browser — use the quick search button below.", true);
+        }
+        renderMasjidResults([], queryLabel);
+      }
+    }
+
+    function loadSettings() {
+      try {
+        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "{}");
+        settings = { ...settings, ...saved };
+      } catch {}
+      $("cityInput").value = settings.city;
+      $("countryInput").value = settings.country;
+      $("methodSelect").value = settings.method;
+      $("schoolSelect").value = settings.school;
+      $("clock24Toggle").checked = settings.clock24;
+      if ($("masjidProviderSelect")) $("masjidProviderSelect").value = settings.masjidProvider || "all";
+      if ($("salahClockSlugInput")) $("salahClockSlugInput").value = settings.salahClockSlugs || "";
+      if ($("londonPtKeyInput")) $("londonPtKeyInput").value = settings.londonPtKey || "";
+      $("customApiUrl").value = settings.customApiUrl || "";
+      $("customApiKey").value = settings.customApiKey || "";
+      applyAccent(settings.accent);
+      applyScheduleView(settings.scheduleView);
+      applyToolbarPosition(settings.toolbarMode);
+      applyTheme(settings.theme);
+      applyBlur(settings.blurPx);
+      showSelectedMasjid();
+    }
+
+    function saveSettings() {
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+    }
+
+    // Event Listeners
+    document.querySelectorAll(".view-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        applyScheduleView(btn.dataset.view);
+        saveSettings();
+        if (currentDayEntry) renderDayEntry(currentDayEntry);
+      });
+    });
+
+    $("detectAreaBtn").addEventListener("click", () => detectAreaAndDownloadYear(true));
+    $("refreshBtn").addEventListener("click", () => downloadFullYearOffline(new Date().getFullYear(), false));
+    $("downloadFullYearBtn").addEventListener("click", () => downloadFullYearOffline(new Date().getFullYear(), false));
+    $("exportJsonBtn").addEventListener("click", exportOfflineJson);
+
+    $("prevMonthBtn").addEventListener("click", () => {
+      calendarMonthOffset -= 1;
+      renderCalendarMonth();
+    });
+    $("nextMonthBtn").addEventListener("click", () => {
+      calendarMonthOffset += 1;
+      renderCalendarMonth();
+    });
+
+    if ($("masjidProviderSelect")) {
+      $("masjidProviderSelect").addEventListener("change", () => {
+        settings.masjidProvider = $("masjidProviderSelect").value;
+        saveSettings();
+        scheduleLiveDropdownSearch();
+      });
+    }
+    $("masjidSearchName").addEventListener("input", scheduleLiveDropdownSearch);
+    $("masjidSearchName").addEventListener("keydown", e => {
+      if ($("masjidDropdown").hidden) return;
+      if (e.key === "ArrowDown") {
+        e.preventDefault();
+        setDropdownActive(dropdownActiveIndex + 1);
+      } else if (e.key === "ArrowUp") {
+        e.preventDefault();
+        setDropdownActive(dropdownActiveIndex - 1);
+      } else if (e.key === "Enter" && dropdownActiveIndex >= 0 && dropdownItems[dropdownActiveIndex]) {
+        e.preventDefault();
+        selectMasjidItem(dropdownItems[dropdownActiveIndex]);
+      } else if (e.key === "Escape") {
+        hideMasjidDropdown();
+      }
+    });
+    document.addEventListener("click", e => {
+      const wrap = document.querySelector(".dropdown-wrap");
+      if (wrap && !wrap.contains(e.target)) hideMasjidDropdown();
+    });
+
+    $("searchMasjidBtn").addEventListener("click", () => searchMasjidbox(false));
+    $("nearbyMasjidBtn").addEventListener("click", () => {
+      if (settings.lat != null && settings.lon != null) {
+        searchMasjidbox(true);
+      } else if (navigator.geolocation) {
+        setMasjidStatus("Getting your location…");
+        navigator.geolocation.getCurrentPosition(pos => {
+          settings.lat = pos.coords.latitude;
+          settings.lon = pos.coords.longitude;
+          saveSettings();
+          searchMasjidbox(true);
+        }, () => setMasjidStatus("Location access was declined — try searching by town name.", true));
+      } else {
+        setMasjidStatus("Location isn't supported here — try searching by town name.", true);
+      }
+    });
+
+    $("refreshMasjidTimesBtn").addEventListener("click", () => {
+      if (settings.selectedMasjidId) {
+        loadMasjidTimesViaApi(settings.selectedMasjidId, settings.selectedMasjidName);
+      }
+    });
+
+    $("clearMasjidBtn").addEventListener("click", () => {
+      settings.selectedMasjidId = "";
+      settings.selectedMasjidName = "";
+      settings.selectedMasjidUrl = "";
+      saveSettings();
+      showSelectedMasjid();
+    });
+
+    $("testCustomApiBtn").addEventListener("click", async () => {
+      const url = $("customApiUrl").value.trim();
+      const key = $("customApiKey").value.trim();
+      const out = $("customApiOutput");
+      if (!url) return;
+      settings.salahClockSlugs = String($("salahClockSlugInput")?.value || "").trim();
+      settings.londonPtKey = String($("londonPtKeyInput")?.value || "").trim();
+      settings.customApiUrl = url;
+      settings.customApiKey = key;
+      saveSettings();
+      out.hidden = false;
+      out.className = "status-note";
+      out.textContent = "Checking endpoint…";
+      try {
+        const headers = key
+          ? { Authorization: key.toLowerCase().startsWith("bearer ") ? key : `Bearer ${key}`, "X-API-Key": key }
+          : {};
+        const res = await fetch(url, { headers });
+        const text = await res.text();
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        let summary = "Connected successfully.";
+        try {
+          const parsed = JSON.parse(text);
+          const count = Array.isArray(parsed) ? parsed.length : Object.keys(parsed || {}).length;
+          summary = `Connected successfully (${count} ${Array.isArray(parsed) ? "items" : "fields"} received).`;
+        } catch {
+          summary = "Connected successfully.";
+        }
+        out.className = "status-note good";
+        out.textContent = summary;
+      } catch (err) {
+        out.className = "status-note error";
+        out.textContent = "Error: " + err.message;
+      }
+    });
+
+    $("saveSettingsBtn").addEventListener("click", async () => {
+      settings.city = $("cityInput").value.trim() || "Southend-on-Sea";
+      settings.country = $("countryInput").value.trim() || "United Kingdom";
+      settings.lat = null;
+      settings.lon = null;
+      settings.areaLabel = `${settings.city}, ${settings.country}`;
+      settings.method = $("methodSelect").value;
+      settings.school = $("schoolSelect").value;
+      settings.clock24 = $("clock24Toggle").checked;
+      saveSettings();
+      showPage("home");
+      await downloadFullYearOffline(new Date().getFullYear(), false);
+    });
+
+    $("toolbarPosSelect").addEventListener("change", () => {
+      applyToolbarPosition($("toolbarPosSelect").value);
+      saveSettings();
+    });
+
+    $("accentPicker").addEventListener("input", () => {
+      applyAccent($("accentPicker").value);
+      saveSettings();
+    });
+
+    $("clock24Toggle").addEventListener("change", () => {
+      settings.clock24 = $("clock24Toggle").checked;
+      saveSettings();
+      if (currentDayEntry) renderDayEntry(currentDayEntry);
+    });
+
+    $("themeSelect").addEventListener("change", () => {
+      applyTheme($("themeSelect").value);
+      saveSettings();
+    });
+
+    $("blurSlider").addEventListener("input", () => {
+      applyBlur($("blurSlider").value);
+      saveSettings();
+    });
+
+    $("persistToggle").addEventListener("change", async () => {
+      if (!navigator.storage?.persist) return;
+      const granted = await navigator.storage.persist();
+      $("persistToggle").checked = granted;
+      debugLog("info", "Persistent storage toggled", { granted });
+    });
+
+    $("openDebugBtn").addEventListener("click", () => {
+      renderDebugLogs();
+      $("debugDialog").showModal();
+    });
+    $("closeDebug").addEventListener("click", () => $("debugDialog").close());
+    $("debugDialog").addEventListener("click", e => {
+      if (e.target === $("debugDialog")) $("debugDialog").close();
+    });
+    $("copyDebugBtn").addEventListener("click", async () => {
+      const text = debugEntries.map(e =>
+        `[${e.time}] [${e.level.toUpperCase()}] ${e.message}` +
+        (e.details == null ? "" : "\n" + JSON.stringify(e.details, null, 2))
+      ).join("\n\n") || "No debug events.";
+      try {
+        await navigator.clipboard.writeText(text);
+        debugLog("info", "Debug logs copied to clipboard.");
+      } catch {}
+    });
+    $("clearDebugBtn").addEventListener("click", () => {
+      debugEntries = [];
+      try { localStorage.removeItem(DEBUG_KEY); } catch {}
+      renderDebugLogs();
+    });
+
+    window.addEventListener("beforeinstallprompt", e => {
+      e.preventDefault();
+      installPrompt = e;
+    });
+
+    $("installBtn").addEventListener("click", async () => {
+      if (!installPrompt) {
+        alert("On iPhone/iPad Safari, tap Share and choose 'Add to Home Screen'.");
+        return;
+      }
+      installPrompt.prompt();
+      await installPrompt.userChoice;
+      installPrompt = null;
+    });
+
+    async function init() {
+      updateGreeting();
+      loadDebugLogs();
+      loadSettings();
+      initAccentSwatches();
+      renderOfflinePacks();
+
+      if (navigator.storage?.persisted) {
+        $("persistToggle").checked = await navigator.storage.persisted().catch(() => false);
+      }
+
+      const year = new Date().getFullYear();
+      const existingPack = findYearPack(year);
+      if (existingPack) {
+        const todayEntry = getDayEntryFromYearPack(existingPack, new Date());
+        if (todayEntry) {
+          renderDayEntry(todayEntry, `${existingPack.areaName} · ${year} Saved Offline`);
+          $("sourceBadge").textContent = `${year} Offline Ready`;
+          $("sourceBadge").className = "good";
+        }
+      } else {
+        await downloadFullYearOffline(year, true);
+      }
+
+      if (navigator.onLine && (settings.lat == null || !existingPack)) {
+        detectAreaAndDownloadYear(false);
+      }
+
+      if ("serviceWorker" in navigator && location.protocol.startsWith("http")) {
+        navigator.serviceWorker.register("./sw.js").catch(() => {});
+      }
+    }
+
+    init();
+  </script>
+</body>
+</html>

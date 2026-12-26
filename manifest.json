@@ -1,0 +1,25 @@
+{
+  "name": "Prayer Times",
+  "short_name": "Prayer Times",
+  "description": "Local and offline prayer times with Shafi and Hanafi Asr, full-year offline packs, and mosque search.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#000000",
+  "theme_color": "#161616",
+  "icons": [
+    {
+      "src": "./icon.jpeg",
+      "sizes": "any",
+      "type": "image/jpeg",
+      "purpose": "any"
+    },
+    {
+      "src": "./icon.jpeg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
+      "purpose": "maskable"
+    }
+  ]
+}
