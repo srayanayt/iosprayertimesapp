@@ -1274,7 +1274,9 @@
       Isha: "🌙"
     };
     const DEFAULT_ACCENT = "#007aff";
-    const MASJIDBOX_MCP_URL = "https://mcp.masjidbox.com/public";
+    const MASJIDBOX_MCP_URL = location.hostname.endsWith(".pages.dev")
+      ? "/api/masjid"
+      : "https://mcp.masjidbox.com/public";
     const $ = id => document.getElementById(id);
 
     const ACCENT_PRESETS = [
