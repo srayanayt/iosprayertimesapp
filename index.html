@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.json">
   <link rel="icon" type="image/png" sizes="1024x1024" href="./icon.png">
   <link rel="apple-touch-icon" sizes="180x180" href="./icon.png">
-  <link rel="apple-touch-icon" sizes="1024x1024" href="./icon.png">>
+  <link rel="apple-touch-icon" sizes="1024x1024" href="./icon.png">
   <title>Prayer Times</title>
   <style>
     :root {
@@ -748,7 +748,6 @@
       margin: 6px 0 0;
     }
 
-    /* Toolbar / Navigation Bar Positioning (inspired by index(1).html) */
     nav-bar {
       display: flex;
       position: fixed;
@@ -804,7 +803,6 @@
       color: currentColor;
     }
 
-    /* Responsive automatic positioning when toolbarMode === "responsive" */
     body.toolbar-responsive {
       @media (min-aspect-ratio: 9/10) {
         nav-bar {
@@ -871,7 +869,6 @@
       }
     }
 
-    /* Explicit user overrides for toolbar position */
     body.toolbar-top app-container {
       padding-top: max(76px, calc(64px + env(safe-area-inset-top)));
     }
@@ -996,7 +993,7 @@
       <div id="homeStatus" class="status-note" hidden></div>
     </page-home>
 
-    <!-- 2. MASJID (MasjidBox + Mawaqit Search) -->
+    <!-- 2. MASJID (MasjidBox + Mawaqit + Salah Clock + London PT Search) -->
     <page-masjid hidden>
       <ui-row>
         <ui-title>Find a Masjid</ui-title>
@@ -1014,13 +1011,13 @@
 
       <ui-card>
         <div class="muted">
-          Search across MasjidBox, Mawaqit, Salah Clock (by slug when Public API is enabled), and London Prayer Times. Mawaqit requires authentication (HTTP 401 without a token) and automatically falls back to other active sources when searching across all sources.
+          Search across MasjidBox, Mawaqit, Salah Clock (by slug when Public API is enabled), and London Prayer Times using normalized token and fuzzy matching across names, towns, addresses, and postcodes. Mawaqit requires authentication (HTTP 401 without a token) and automatically falls back to other active sources when searching across all sources.
         </div>
 
         <div class="dropdown-wrap">
-          <label class="field-label" for="masjidSearchName">Mosque name</label>
+          <label class="field-label" for="masjidSearchName">Mosque or place name</label>
           <ui-input>
-            <input id="masjidSearchName" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="masjidDropdown" placeholder="e.g. East London Mosque, Southend, Al-Noor">
+            <input id="masjidSearchName" type="text" autocomplete="off" role="combobox" aria-expanded="false" aria-autocomplete="list" aria-controls="masjidDropdown" placeholder="Search any mosque, town, street, or postcode">
           </ui-input>
 
           <div id="masjidDropdown" class="search-dropdown" role="listbox" hidden></div>
@@ -1958,6 +1955,9 @@
           address: String(m.localisation || m.address || "").trim(),
           city: String(m.city || "").trim(),
           country: String(m.country || "").trim(),
+          postcode: String(m.postalCode || m.postcode || "").trim(),
+          lat: Number.isFinite(Number(m.latitude ?? m.lat)) ? Number(m.latitude ?? m.lat) : null,
+          lon: Number.isFinite(Number(m.longitude ?? m.lon)) ? Number(m.longitude ?? m.lon) : null,
           source: "mawaqit"
         }));
     }
@@ -2019,7 +2019,6 @@
         jumuahServices: services
       };
     }
-
 
     // Additional Masjid / Timetable APIs: Salah Clock & London Prayer Times
     const SALAH_CLOCK_API_BASE = "https://salahclock.app/api/v1";
@@ -2111,7 +2110,6 @@
     async function searchSalahClockMosques({ name = "", town = "" }) {
       const slugs = getConfiguredSalahClockSlugs(name);
       if (!slugs.length) return [];
-      const qFilter = [name, town].map(s => String(s || "").trim().toLowerCase()).filter(Boolean);
       const out = [];
 
       await Promise.allSettled(slugs.map(async slug => {
@@ -2125,9 +2123,7 @@
         const json = await res.json();
         const normalized = normalizeSalahClockPayload(json, slug);
         const displayName = normalized.masjid.name || slug;
-        const hay = `${displayName} ${slug} ${normalized.masjid.address} ${normalized.masjid.city}`.toLowerCase();
-        if (qFilter.length && !qFilter.some(tok => hay.includes(tok))) return;
-        out.push({
+        const candidate = {
           id: slug,
           slug,
           name: displayName,
@@ -2136,7 +2132,10 @@
           country: normalized.masjid.country,
           url: `https://salahclock.app/api/v1/clocks/${encodeURIComponent(slug)}`,
           source: "salahclock"
-        });
+        };
+        const qCombined = [name, town].filter(Boolean).join(" ").trim();
+        if (qCombined && !scoreMosqueMatch(candidate, qCombined).match) return;
+        out.push(candidate);
       }));
 
       return out;
@@ -2208,17 +2207,17 @@
 
     async function searchLondonPtMosques({ name = "", town = "" }) {
       const { key } = getLondonPtEndpointAndKey();
-      const combined = `${name} ${town}`.toLowerCase();
-      const mentionsLondon = combined.includes("london") || combined.includes("lpt") || combined.includes("london prayer");
-      if (!key && !mentionsLondon) return [];
-      return [{
+      const candidate = {
         id: "london",
         name: "London Prayer Times Timetable",
         city: "London",
         country: "United Kingdom",
         address: "Daily Salah & Jamaat schedule",
         source: "londonpt"
-      }];
+      };
+      const qCombined = [name, town].filter(Boolean).join(" ").trim();
+      if (!key && (!qCombined || !scoreMosqueMatch(candidate, qCombined).match)) return [];
+      return [candidate];
     }
 
     async function fetchLondonPtPrayerTimes(city = "london", fallbackName = "") {
@@ -2245,13 +2244,185 @@
       return normalized;
     }
 
+    // Generalized normalization, query expansion, token/fuzzy scoring, and multi-source merging
+    const SEARCH_STOP_TOKENS = new Set([
+      "the", "of", "on", "at", "in", "and", "to", "for",
+      "mosque", "masjid", "masjidul", "masjidal", "mosquee", "moschee",
+      "islamic", "centre", "center", "cultural", "trust", "society",
+      "jamia", "jami", "jame", "al", "el", "an", "as", "at", "ar", "ash", "az"
+    ]);
+
+    function normalizeSearchText(str = "") {
+      return String(str || "")
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/['’`´.-]+/g, " ")
+        .replace(/[^a-z0-9\s]+/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+    }
+
+    function stripSearchNoiseTokens(text) {
+      const tokens = normalizeSearchText(text).split(" ").filter(Boolean);
+      const core = tokens.filter(t => !SEARCH_STOP_TOKENS.has(t));
+      return core.length ? core : tokens;
+    }
+
+    function expandGeneralQueryVariants(rawQuery) {
+      const base = normalizeSearchText(rawQuery);
+      if (!base) return [""];
+
+      const variants = new Set([base]);
+      const coreTokens = stripSearchNoiseTokens(base);
+      if (coreTokens.length > 0) {
+        variants.add(coreTokens.join(" "));
+      }
+      return [...variants].filter(Boolean);
+    }
+
+    function damerauLevenshtein(a, b) {
+      const s = String(a || "");
+      const t = String(b || "");
+      const m = s.length;
+      const n = t.length;
+      if (!m) return n;
+      if (!n) return m;
+      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+      for (let i = 0; i <= m; i++) dp[i][0] = i;
+      for (let j = 0; j <= n; j++) dp[0][j] = j;
+      for (let i = 1; i <= m; i++) {
+        for (let j = 1; j <= n; j++) {
+          const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+          dp[i][j] = Math.min(
+            dp[i - 1][j] + 1,
+            dp[i][j - 1] + 1,
+            dp[i - 1][j - 1] + cost
+          );
+          if (
+            i > 1 && j > 1 &&
+            s[i - 1] === t[j - 2] &&
+            s[i - 2] === t[j - 1]
+          ) {
+            dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
+          }
+        }
+      }
+      return dp[m][n];
+    }
+
+    function tokenFuzzyScore(qToken, candTokens, candJoined) {
+      if (!qToken) return 0;
+      if (candJoined.includes(qToken)) return 100 + Math.min(30, qToken.length * 3);
+      let best = 0;
+      for (const ct of candTokens) {
+        if (!ct) continue;
+        if (ct === qToken) return 110;
+        if (ct.startsWith(qToken)) best = Math.max(best, 85 + Math.min(20, qToken.length * 2));
+        else if (qToken.startsWith(ct) && ct.length >= 3) best = Math.max(best, 72);
+        else if (ct.includes(qToken)) best = Math.max(best, 68);
+
+        const maxLen = Math.max(qToken.length, ct.length);
+        if (maxLen >= 3) {
+          const dist = damerauLevenshtein(qToken, ct);
+          const allowed = maxLen <= 4 ? 1 : (maxLen <= 7 ? 2 : 3);
+          if (dist <= allowed) {
+            const sim = Math.max(20, Math.round((1 - dist / maxLen) * 75));
+            best = Math.max(best, sim);
+          }
+        }
+      }
+      return best;
+    }
+
+    function scoreMosqueMatch(item, queryName = "", queryTown = "") {
+      const rawName = String(item?.name || item?.title || "");
+      const rawLoc = [item?.address, item?.town, item?.city, item?.postcode, item?.country].filter(Boolean).join(" ");
+      const fName = normalizeSearchText(rawName);
+      const fLoc = normalizeSearchText(rawLoc);
+      const fAll = `${fName} ${fLoc}`.trim();
+
+      const nameTokens = fName.split(" ").filter(Boolean);
+      const coreNameTokens = stripSearchNoiseTokens(fName);
+      const locTokens = fLoc.split(" ").filter(Boolean);
+      const allTokens = [...nameTokens, ...locTokens];
+
+      const nameVariants = expandGeneralQueryVariants(queryName);
+      const qTownFolded = normalizeSearchText(queryTown);
+      const qTownTokens = qTownFolded.split(" ").filter(Boolean);
+
+      const primaryVariant = nameVariants[0] || "";
+      const qNameTokens = stripSearchNoiseTokens(primaryVariant);
+
+      if (!qNameTokens.length && !qTownTokens.length) {
+        return { match: true, score: 10 };
+      }
+
+      let totalScore = 0;
+      let matchedNameCount = 0;
+
+      if (qNameTokens.length) {
+        for (const variant of nameVariants) {
+          if (!variant) continue;
+          if (fName === variant) totalScore = Math.max(totalScore, 180);
+          else if (fName.startsWith(variant)) totalScore = Math.max(totalScore, 155);
+          else if (fName.includes(variant)) totalScore = Math.max(totalScore, 140);
+          else if (fAll.includes(variant)) totalScore = Math.max(totalScore, 115);
+
+          const vTokens = variant.split(" ").filter(Boolean);
+          if (vTokens.length > 0 && vTokens.every(t => fAll.includes(t))) {
+            totalScore = Math.max(totalScore, 105);
+          }
+        }
+
+        for (const qt of qNameTokens) {
+          const s = Math.max(
+            tokenFuzzyScore(qt, coreNameTokens, coreNameTokens.join(" ")),
+            tokenFuzzyScore(qt, nameTokens, fName),
+            Math.round(tokenFuzzyScore(qt, allTokens, fAll) * 0.75)
+          );
+          if (s >= 35) {
+            matchedNameCount += 1;
+            totalScore += s;
+          }
+        }
+        const minNeeded = qNameTokens.length === 1 ? 1 : Math.max(1, Math.ceil(qNameTokens.length * 0.5));
+        if (matchedNameCount < minNeeded && !qTownTokens.length) {
+          return { match: false, score: 0 };
+        }
+      }
+
+      let matchedTownCount = 0;
+      if (qTownTokens.length) {
+        if (qTownFolded && fLoc.includes(qTownFolded)) {
+          totalScore += 90;
+          matchedTownCount = qTownTokens.length;
+        }
+        for (const tt of qTownTokens) {
+          const s = tokenFuzzyScore(tt, locTokens.length ? locTokens : allTokens, fLoc || fAll);
+          if (s >= 38) {
+            matchedTownCount += 1;
+            totalScore += s;
+          }
+        }
+        if (qNameTokens.length && matchedNameCount === 0 && matchedTownCount === 0) {
+          return { match: false, score: 0 };
+        }
+        if (!qNameTokens.length && matchedTownCount === 0) {
+          return { match: false, score: 0 };
+        }
+      }
+
+      return { match: true, score: totalScore };
+    }
+
     function mergeMosqueResults(...sourceLists) {
       const merged = [];
       const seenByKey = new Map();
 
       const normKey = item => {
-        const n = String(item?.name || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-        const c = String(item?.city || item?.town || "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+        const n = normalizeSearchText(item?.name || "");
+        const c = normalizeSearchText(item?.city || item?.town || item?.postcode || "");
         return `${n}|${c}`;
       };
 
@@ -2265,7 +2436,11 @@
             existing.sources = Array.from(new Set([...(existing.sources || [existing.source]), src]));
             if (!existing.address && item.address) existing.address = item.address;
             if (!existing.city && item.city) existing.city = item.city;
+            if (!existing.town && item.town) existing.town = item.town;
+            if (!existing.postcode && item.postcode) existing.postcode = item.postcode;
             if (!existing.country && item.country) existing.country = item.country;
+            if (existing.lat == null && item.lat != null) existing.lat = item.lat;
+            if (existing.lon == null && item.lon != null) existing.lon = item.lon;
             if (src === "mawaqit" && !existing.mawaqitId && item.id) existing.mawaqitId = item.id;
             if (src === "salahclock" && !existing.salahClockSlug && item.id) existing.salahClockSlug = item.id;
           } else {
@@ -2290,12 +2465,19 @@
       const includeAll = mode === "all" || mode === "both";
 
       const runMsj = async () => {
-        const msjArgs = (args.latitude != null && args.longitude != null)
-          ? { latitude: args.latitude, longitude: args.longitude }
-          : { query: [args.name, args.town].filter(Boolean).join(" ").trim() };
-        const data = await callMasjidboxTool("find_masjid", msjArgs);
-        return normalizeMasjidItems(data).map(m => ({ ...m, source: "masjidbox" }));
+        if (args.latitude != null && args.longitude != null) {
+          const data = await callMasjidboxTool("find_masjid", { latitude: args.latitude, longitude: args.longitude });
+          return normalizeMasjidItems(data).map(m => ({ ...m, source: "masjidbox" }));
+        }
+        const rawCombined = [args.name, args.town].filter(Boolean).join(" ").trim();
+        const variants = expandGeneralQueryVariants(rawCombined);
+        const queryList = variants.length ? variants : [rawCombined];
+        const batches = await Promise.all(
+          queryList.map(q => callMasjidboxTool("find_masjid", { query: q }).then(normalizeMasjidItems).catch(() => []))
+        );
+        return mergeMosqueResults(...batches.map(list => list.map(m => ({ ...m, source: "masjidbox" }))));
       };
+
       const runMwq = async () => {
         return await searchMawaqitMosques({
           name: args.name || "",
@@ -2304,9 +2486,11 @@
           lon: args.longitude ?? null
         });
       };
+
       const runSalahClock = async () => {
         return await searchSalahClockMosques({ name: args.name || "", town: args.town || "" });
       };
+
       const runLondonPt = async () => {
         return await searchLondonPtMosques({ name: args.name || "", town: args.town || "" });
       };
@@ -2613,7 +2797,7 @@
       const cleanNeedle = String(needle || "").trim();
       if (!cleanNeedle) return safeText;
       const tokens = Array.from(new Set(
-        [cleanNeedle, ...foldFuzzyText(cleanNeedle).split(" ").filter(t => t.length >= 2)]
+        [cleanNeedle, ...normalizeSearchText(cleanNeedle).split(" ").filter(t => t.length >= 2)]
       )).sort((a, b) => b.length - a.length);
       let out = safeText;
       for (const tok of tokens) {
@@ -2648,7 +2832,7 @@
     }
 
     function getMasjidSubtitle(m) {
-      const parts = [m?.address, m?.town, m?.city, m?.country].filter(Boolean);
+      const parts = [m?.address, m?.town, m?.city, m?.postcode, m?.country].filter(Boolean);
       const base = parts.join(", ");
       const dist = (typeof m?.distanceKm === "number") ? `${m.distanceKm} km away` : "";
       const srcs = Array.isArray(m?.sources) && m.sources.length ? m.sources : [m?.source || "masjidbox"];
@@ -2691,154 +2875,6 @@
       setMasjidStatus("");
     }
 
-
-    // Fuzzy / "fussy" search engine (diacritic-insensitive, mosque-prefix tolerant, typo/token-tolerant)
-    function foldFuzzyText(str) {
-      return String(str || "")
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .toLowerCase()
-        .replace(/['’`´.-]+/g, " ")
-        .replace(/[^a-z0-9\s]+/g, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-    }
-
-    function stripMosqueNoiseTokens(folded) {
-      const noise = new Set([
-        "mosque", "masjid", "masjidul", "masjidal", "mosquee", "moschee",
-        "islamic", "centre", "center", "cultural", "trust", "society",
-        "jamia", "jami", "jame", "al", "el", "an", "as", "at", "ar", "ash", "az"
-      ]);
-      const tokens = foldFuzzyText(folded).split(" ").filter(Boolean);
-      const core = tokens.filter(t => !noise.has(t));
-      return core.length ? core : tokens;
-    }
-
-    function damerauLevenshtein(a, b) {
-      const s = String(a || "");
-      const t = String(b || "");
-      const m = s.length;
-      const n = t.length;
-      if (!m) return n;
-      if (!n) return m;
-      const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
-      for (let i = 0; i <= m; i++) dp[i][0] = i;
-      for (let j = 0; j <= n; j++) dp[0][j] = j;
-      for (let i = 1; i <= m; i++) {
-        for (let j = 1; j <= n; j++) {
-          const cost = s[i - 1] === t[j - 1] ? 0 : 1;
-          dp[i][j] = Math.min(
-            dp[i - 1][j] + 1,
-            dp[i][j - 1] + 1,
-            dp[i - 1][j - 1] + cost
-          );
-          if (
-            i > 1 && j > 1 &&
-            s[i - 1] === t[j - 2] &&
-            s[i - 2] === t[j - 1]
-          ) {
-            dp[i][j] = Math.min(dp[i][j], dp[i - 2][j - 2] + 1);
-          }
-        }
-      }
-      return dp[m][n];
-    }
-
-    function tokenFuzzyScore(qToken, candTokens, candJoined) {
-      if (!qToken) return 0;
-      if (candJoined.includes(qToken)) return 100 + Math.min(30, qToken.length * 3);
-      let best = 0;
-      for (const ct of candTokens) {
-        if (!ct) continue;
-        if (ct === qToken) return 110;
-        if (ct.startsWith(qToken)) best = Math.max(best, 85 + Math.min(20, qToken.length * 2));
-        else if (qToken.startsWith(ct) && ct.length >= 3) best = Math.max(best, 72);
-        else if (ct.includes(qToken)) best = Math.max(best, 68);
-
-        const maxLen = Math.max(qToken.length, ct.length);
-        if (maxLen >= 3) {
-          const dist = damerauLevenshtein(qToken, ct);
-          const allowed = maxLen <= 4 ? 1 : (maxLen <= 7 ? 2 : 3);
-          if (dist <= allowed) {
-            const sim = Math.max(20, Math.round((1 - dist / maxLen) * 75));
-            best = Math.max(best, sim);
-          }
-        }
-      }
-      return best;
-    }
-
-    function scoreFuzzyMosque(item, queryName, queryTown) {
-      const rawName = String(item?.name || item?.title || "");
-      const rawLoc = [item?.address, item?.town, item?.city, item?.country].filter(Boolean).join(" ");
-      const fName = foldFuzzyText(rawName);
-      const fLoc = foldFuzzyText(rawLoc);
-      const fAll = `${fName} ${fLoc}`.trim();
-
-      const nameTokens = fName.split(" ").filter(Boolean);
-      const coreNameTokens = stripMosqueNoiseTokens(fName);
-      const locTokens = fLoc.split(" ").filter(Boolean);
-      const allTokens = [...nameTokens, ...locTokens];
-
-      const qNameFolded = foldFuzzyText(queryName);
-      const qTownFolded = foldFuzzyText(queryTown);
-      const qNameTokens = stripMosqueNoiseTokens(qNameFolded);
-      const qTownTokens = qTownFolded.split(" ").filter(Boolean);
-
-      if (!qNameTokens.length && !qTownTokens.length) {
-        return { match: true, score: 10 };
-      }
-
-      let totalScore = 0;
-      let matchedNameCount = 0;
-
-      if (qNameTokens.length) {
-        if (qNameFolded && fName.includes(qNameFolded)) {
-          totalScore += 140;
-          matchedNameCount = qNameTokens.length;
-        }
-        for (const qt of qNameTokens) {
-          const s = Math.max(
-            tokenFuzzyScore(qt, coreNameTokens, coreNameTokens.join(" ")),
-            tokenFuzzyScore(qt, nameTokens, fName),
-            Math.round(tokenFuzzyScore(qt, allTokens, fAll) * 0.7)
-          );
-          if (s >= 35) {
-            matchedNameCount += 1;
-            totalScore += s;
-          }
-        }
-        const minNeeded = qNameTokens.length === 1 ? 1 : Math.max(1, Math.ceil(qNameTokens.length * 0.5));
-        if (matchedNameCount < minNeeded && !qTownTokens.length) {
-          return { match: false, score: 0 };
-        }
-      }
-
-      let matchedTownCount = 0;
-      if (qTownTokens.length) {
-        if (qTownFolded && fLoc.includes(qTownFolded)) {
-          totalScore += 90;
-          matchedTownCount = qTownTokens.length;
-        }
-        for (const tt of qTownTokens) {
-          const s = tokenFuzzyScore(tt, locTokens.length ? locTokens : allTokens, fLoc || fAll);
-          if (s >= 38) {
-            matchedTownCount += 1;
-            totalScore += s;
-          }
-        }
-        if (qNameTokens.length && matchedNameCount === 0 && matchedTownCount === 0) {
-          return { match: false, score: 0 };
-        }
-        if (!qNameTokens.length && matchedTownCount === 0) {
-          return { match: false, score: 0 };
-        }
-      }
-
-      return { match: true, score: totalScore };
-    }
-
     function filterExactMatches(items, exactName, exactTown, { strictTown = false } = {}) {
       const list = Array.isArray(items) ? items.filter(m => m && typeof m === "object" && m.name) : [];
       const hasName = Boolean(String(exactName || "").trim());
@@ -2847,25 +2883,25 @@
 
       const scored = [];
       for (const m of list) {
-        const res = scoreFuzzyMosque(m, exactName, exactTown);
+        const res = scoreMosqueMatch(m, exactName, exactTown);
         if (res.match) {
           scored.push({ item: m, score: res.score });
         }
       }
 
       if (scored.length) {
-        scored.sort((a, b) => b.score - a.score);
+        scored.sort((a, b) => b.score - a.score || String(a.item.name).localeCompare(String(b.item.name)));
         return scored.map(x => x.item);
       }
 
       if (hasName && hasTown && !strictTown) {
         const nameOnly = [];
         for (const m of list) {
-          const res = scoreFuzzyMosque(m, exactName, "");
+          const res = scoreMosqueMatch(m, exactName, "");
           if (res.match) nameOnly.push({ item: m, score: res.score });
         }
         if (nameOnly.length) {
-          nameOnly.sort((a, b) => b.score - a.score);
+          nameOnly.sort((a, b) => b.score - a.score || String(a.item.name).localeCompare(String(b.item.name)));
           return nameOnly.map(x => x.item);
         }
       }
@@ -2873,7 +2909,7 @@
       return list;
     }
 
-    function renderDropdownOptions(items, exactName, exactTown, statusLabel = "Exact string matches") {
+    function renderDropdownOptions(items, exactName, exactTown, statusLabel = "Token & fuzzy matches") {
       const dd = $("masjidDropdown");
       dd.replaceChildren();
       dropdownItems = items;
@@ -2949,7 +2985,7 @@
         if (seq !== liveSearchSeq) return;
         const filtered = filterExactMatches(rawResults, exactName, "");
         const exactMatches = filtered.length ? filtered : rawResults;
-        renderDropdownOptions(exactMatches, exactName, "", "Fuzzy matches");
+        renderDropdownOptions(exactMatches, exactName, "", "Token & fuzzy matches");
       } catch {
         if (seq === liveSearchSeq) hideMasjidDropdown();
       }
@@ -2973,7 +3009,7 @@
       const queryLabel = nameQuery;
 
       if (!useLocation && !queryLabel) {
-        setMasjidStatus("Enter a mosque name to search.", true);
+        setMasjidStatus("Enter a mosque or place name to search.", true);
         return;
       }
 
@@ -2990,7 +3026,7 @@
         if (useLocation && settings.lat != null && settings.lon != null) {
           args = { latitude: settings.lat, longitude: settings.lon };
         } else {
-          const coreWords = stripMosqueNoiseTokens(nameQuery);
+          const coreWords = stripSearchNoiseTokens(nameQuery);
           const broadName = coreWords.length ? coreWords.join(" ") : nameQuery;
           args = { name: broadName };
         }
@@ -3011,9 +3047,9 @@
         }
 
         if (mwq401 && settings.masjidProvider === "mawaqit") {
-          setMasjidStatus("Mawaqit returned 401 Unauthorized (token required or third-party access restricted). Switch source to 'MasjidBox' or 'Both' to use MasjidBox results.", true);
+          setMasjidStatus("Mawaqit returned 401 Unauthorized (token required or third-party access restricted). Switch source to 'MasjidBox' or 'All Sources' to use other active sources.", true);
         } else if (mwq401 && results.length) {
-          setMasjidStatus(`Mawaqit returned 401 Unauthorized (token required) — showing ${results.length} MasjidBox result(s) instead.`, false);
+          setMasjidStatus(`Mawaqit returned 401 Unauthorized (token required) — showing ${results.length} result(s) from other sources instead.`, false);
         } else {
           setMasjidStatus(results.length ? "" : `No mosques returned for "${queryLabel}".`, !results.length);
         }
